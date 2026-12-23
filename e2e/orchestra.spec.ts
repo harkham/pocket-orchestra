@@ -335,6 +335,72 @@ test('without a server, the code of the film leads to an orchestra all the same'
   await expect(page.getByText('Solo room, no server')).toBeVisible()
 })
 
+/** A small phone, with the bars of the browser, in the language with the longest words. */
+const SMALL = { viewport: { width: 375, height: 553 }, locale: 'fr-FR', hasTouch: true, isMobile: true }
+
+test('on a phone, the orchestra fills the screen, then steps back to let the controls in', async ({ browser }) => {
+  const page = await (await browser.newContext(SMALL)).newPage()
+  await page.goto(PAGES)
+  const start = page.getByRole('button', { name: 'Lancer l’orchestre' })
+  const podium = async () => (await page.locator('.podium').boundingBox())?.width
+  await expect.poll(podium).toBeGreaterThan(84)
+  const margin = await start.evaluate((button) => {
+    const circle = button.getBoundingClientRect()
+    const text = document.createRange()
+    text.selectNodeContents(button.querySelector('span') as HTMLElement)
+    const corners = [...text.getClientRects()].flatMap((r) =>
+      [r.left, r.right].flatMap((x) =>
+        [r.top, r.bottom].map((y) => Math.hypot(x - circle.x - circle.width / 2, y - circle.y - circle.height / 2)),
+      ),
+    )
+    return circle.width / 2 - Math.max(...corners)
+  })
+  expect(margin).toBeGreaterThan(4)
+  await start.click()
+  await expect.poll(podium).toBeLessThan(70)
+})
+
+test('on a phone, upright or lying down, no text runs into the orchestra', async ({ browser }) => {
+  const page = await (await browser.newContext(SMALL)).newPage()
+  await page.goto('/')
+  const clashes = () =>
+    page.evaluate(() => {
+      const stage = document.querySelector('.stage') as HTMLElement
+      const place = (name: string) => Number.parseFloat(stage.style.getPropertyValue(name))
+      const [cx, cy, podium] = [place('--cx'), place('--cy'), place('--podium')]
+      const upright = stage.matches('.is-portrait')
+      return [...stage.querySelectorAll('.pieces span, .dial > p, .tagline, .count, .tools button')]
+        .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .filter((el) => {
+          const text = document.createRange()
+          text.selectNodeContents(el)
+          return [...text.getClientRects()].some(({ left, right, top, bottom }) => {
+            const x = Math.max(left, Math.min(cx, right)) - cx
+            const y = Math.max(top, Math.min(cy, bottom)) - cy
+            // The podium takes up a fixed share of the hall. Lying down, the hall is the half circle above it.
+            const reach = upright || top < cy - 2 ? podium / 0.262 : podium
+            return right > left && Math.hypot(x, y) < reach - 1
+          })
+        })
+        .map((el) => el.textContent?.trim())
+    })
+  for (const started of [false, true]) {
+    if (started) {
+      await page.getByRole('button', { name: 'Lancer l’orchestre' }).click()
+      await expect(page.getByText('Première Gymnopédie')).toBeVisible()
+    }
+    for (const [width, height] of [
+      [375, 553],
+      [390, 664],
+      [667, 331],
+      [844, 340],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect.poll(clashes).toEqual([])
+    }
+  }
+})
+
 test('on a phone, an instrument taken on the stage fills the screen, upright or lying down', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()

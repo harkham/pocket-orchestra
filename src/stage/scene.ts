@@ -37,6 +37,8 @@ export class Scene {
   private width = 0
   private height = 0
   private frame: Frame = { portrait: false, top: 0, bottom: 0 }
+  /** The space left at the bottom right now, on its way to `frame.bottom`. */
+  private bottom = 0
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   /** Time of the last drawing; `null` when the stage changes size, and everyone goes straight to their place. */
   private drawnAt: number | null = null
@@ -58,7 +60,8 @@ export class Scene {
     const { portrait, top, bottom } = this.frame
     if (frame.portrait === portrait && frame.top === top && frame.bottom === bottom) return
     this.frame = frame
-    this.resize()
+    // When only the bottom moves, the next drawings glide there.
+    if (this.drawnAt === null || frame.portrait !== portrait || frame.top !== top) this.resize()
   }
 
   setMusicians(list: readonly Musician[]): void {
@@ -102,13 +105,27 @@ export class Scene {
     canvas.width = Math.round(this.width * dpr)
     canvas.height = Math.round(this.height * dpr)
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    this.hall = hallFor(this.width, this.height, this.frame)
-    this.onLayout?.(this.hall)
+    this.bottom = this.frame.bottom
+    this.arrange()
     this.drawnAt = null
     this.draw()
   }
 
+  private arrange(): void {
+    this.hall = hallFor(this.width, this.height, { ...this.frame, bottom: this.bottom })
+    this.onLayout?.(this.hall)
+  }
+
   private draw(): void {
+    const clock = performance.now()
+    const glide = this.drawnAt === null || this.calm ? 1 : 1 - Math.exp((this.drawnAt - clock) / GLIDE_MS)
+    this.drawnAt = clock
+    const left = this.frame.bottom - this.bottom
+    if (left !== 0) {
+      this.bottom = Math.abs(left) < 1 ? this.frame.bottom : this.bottom + left * glide
+      this.arrange()
+    }
+
     const { ctx, hall } = this
     const state = this.source.state()
     ctx.fillStyle = FIELD
@@ -119,10 +136,6 @@ export class Scene {
     const current = segments.length ? segmentAt(segments, now) : null
     const beatMs = current && current.bpm > 0 ? 60000 / current.bpm : 0
     const power = 0.62 + 0.5 * (state?.dynamics ?? 0.7)
-
-    const clock = performance.now()
-    const glide = this.drawnAt === null || this.calm ? 1 : 1 - Math.exp((this.drawnAt - clock) / GLIDE_MS)
-    this.drawnAt = clock
 
     if (current && beatMs) this.drawPulse(current.piece, beatAt(segments, now))
 

@@ -313,9 +313,14 @@ export function mountStage(app: HTMLElement): void {
     const portrait = root.clientWidth < root.clientHeight * 1.05
     root.classList.toggle('is-portrait', portrait)
     const { offsetTop, offsetHeight } = $('title')
-    scene.setFrame(portrait ? { portrait, top: offsetTop + offsetHeight, bottom: 214 } : { portrait, top: 26, bottom: 0 })
+    // Upright, the orchestra fills the screen until the concert starts, then steps back to let the controls in.
+    const bottom = started ? 214 : root.clientHeight - $('tools').offsetTop + 14
+    scene.setFrame(portrait ? { portrait, top: offsetTop + offsetHeight, bottom } : { portrait, top: 26, bottom: 84 })
   }
-  new ResizeObserver(measure).observe(root)
+  const sizes = new ResizeObserver(measure)
+  sizes.observe(root)
+  // Its welcome line wraps differently from one language to the other.
+  sizes.observe($('tools'))
 
   // ——— Musicians ———
 
@@ -415,6 +420,7 @@ export function mountStage(app: HTMLElement): void {
     if (started) return
     started = true
     arrangePodium()
+    measure()
     await engine.unlock()
     root.classList.add('is-started')
     showMusicians()

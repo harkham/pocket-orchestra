@@ -142,6 +142,7 @@ a {
   border-radius: 50%;
   background: var(--pale);
   color: var(--deep);
+  container-type: inline-size;
 }
 
 .podium > * {
@@ -168,6 +169,42 @@ a {
 
 .podium button svg {
   width: calc(var(--podium) * 0.62);
+}
+
+/* A small podium: two lines, never too small to read, and nearer the middle, where the circle is widest. */
+@container (max-width: 210px) {
+  .podium button {
+    font-size: max(12px, calc(var(--podium) * 0.22));
+    line-height: 1.1;
+  }
+
+  .podium button span {
+    max-width: 6em;
+  }
+
+  .podium button svg {
+    width: calc(var(--podium) * 0.5);
+  }
+
+  .podium-start {
+    padding-bottom: calc(var(--podium) * 0.16);
+  }
+}
+
+/* Smaller still: the triangle speaks for itself. */
+@container (max-width: 80px) {
+  .podium .podium-start svg {
+    width: calc(var(--podium) * 0.9);
+  }
+
+  .podium-start {
+    padding-bottom: 0;
+  }
+
+  .podium-start span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
 
 .podium-door {
@@ -866,17 +903,9 @@ dialog::backdrop {
   font-size: min(1rem, 4.2vw);
 }
 
-.is-portrait .podium button {
-  font-size: max(min(12px, calc(var(--podium) * 0.32)), calc(var(--podium) * 0.17));
-  line-height: 1.1;
-}
-
-.is-portrait .podium button span {
-  max-width: 6em;
-}
-
-.is-portrait .podium button svg {
-  width: calc(var(--podium) * 0.5);
+/* The orchestra steps back first. */
+.is-portrait :is(.conduct, .pieces) {
+  transition: opacity 0.5s 0.3s;
 }
 
 .is-portrait .pieces label:has(:checked) span {
@@ -938,6 +967,20 @@ dialog::backdrop {
 }
 
 @media (max-height: 420px) and (orientation: landscape) {
+  .pieces {
+    max-width: 24vw;
+  }
+
+  .pieces small {
+    display: none;
+  }
+
+  .tools {
+    max-width: calc(100% - var(--cx) - var(--podium) - var(--edge) - 12px);
+    gap: 4px 14px;
+    font-size: 0.8125rem;
+  }
+
   .conduct {
     width: calc(var(--cx) - var(--podium) - var(--edge) - 20px);
     grid-template-columns: auto minmax(0, 4fr) minmax(0, 5fr);
