@@ -35,7 +35,7 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
   const { root, $ } = build<HTMLElement>(`
     <section class="player">
       <canvas data-ref="canvas" aria-hidden="true"></canvas>
-      <header class="player-head">
+      <header class="player-head" data-ref="head">
         <h2 data-ref="name"></h2>
         <p data-ref="nick"></p>
       </header>
@@ -43,7 +43,7 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
         <button type="button" data-ref="swap"></button>
         <button type="button" data-ref="close" hidden></button>
       </div>
-      <footer class="player-foot">
+      <footer class="player-foot" data-ref="foot">
         <p data-ref="hint" class="player-hint"></p>
         <p data-ref="status" class="player-status" role="status"></p>
       </footer>
@@ -64,10 +64,12 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
   let outbox: Stroke[] = []
   let sentAt = 0
 
-  const surface = new Surface(canvas, inst, now, state, () => ({
-    top: $('name').parentElement?.getBoundingClientRect().height ?? 100,
-    bottom: root.querySelector('.player-foot')?.getBoundingClientRect().height ?? 90,
-  }))
+  const surface = new Surface(canvas, inst, now, state, () => {
+    const [head, foot] = [$('head'), $('foot')]
+    // On a phone lying down, the words stand in a column and leave the instrument the full height.
+    if (head.offsetWidth < root.clientWidth) return { top: 24, bottom: 24, left: head.offsetWidth }
+    return { top: head.offsetHeight, bottom: foot.offsetHeight, left: 0 }
+  })
 
   const makeHand = () =>
     new Hand({

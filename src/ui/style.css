@@ -769,6 +769,7 @@ dialog::backdrop {
 }
 
 .sheet small {
+  display: inline-block;
   font-size: 1rem;
   font-weight: 500;
   font-stretch: 100%;
@@ -841,6 +842,88 @@ dialog::backdrop {
 
 .door-go:active {
   scale: 0.98;
+}
+
+/* On a small phone held upright, shorter words leave the instrument some room. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .door h1 {
+    font-size: min(calc((100vw - 48px) / (var(--longest, 8) * 0.62)), 9vh);
+  }
+
+  .door-go {
+    margin-top: 24px;
+    min-height: 64px;
+  }
+}
+
+/* ——— A phone lying down: the words on the left, the instrument on the right, as tall as the screen ——— */
+
+@media (max-height: 420px) and (orientation: landscape) {
+  .player {
+    --start: max(22px, env(safe-area-inset-left));
+    --words: max(240px, 30cqi);
+  }
+
+  .player-head,
+  .player-foot {
+    right: auto;
+    width: calc(var(--start) + var(--words) + 20px);
+    padding: 16px 20px 8px var(--start);
+  }
+
+  .player-head h2 {
+    font-size: calc(var(--words) / 7.2);
+  }
+
+  .player-foot {
+    padding-bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+
+  .player-hint {
+    font-size: 0.9375rem;
+  }
+
+  .player-tools {
+    left: var(--start);
+    right: auto;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: var(--words);
+    gap: 14px;
+    font-size: 0.8125rem;
+  }
+
+  .sheet {
+    width: min(760px, 100vw);
+  }
+
+  .sheet ul {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .sheet button {
+    min-height: min(96px, 30dvh);
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .door {
+    padding: 16px calc(50% + 10px) calc(16px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+
+  .door h1 {
+    font-size: min(calc((50vw - 72px) / (var(--longest, 8) * 0.62)), 16vh, 3.5rem);
+    margin: 4px 0 8px;
+  }
+
+  .door-go {
+    margin-top: 16px;
+    min-height: 56px;
+  }
+
+  .door > .door-language {
+    right: max(24px, env(safe-area-inset-right));
+  }
 }
 
 /* ——— Portrait: the fan comes out of the left edge ——— */

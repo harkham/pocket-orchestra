@@ -360,45 +360,62 @@ test('on a phone, the orchestra fills the screen, then steps back to let the con
   await expect.poll(podium).toBeLessThan(70)
 })
 
-test('on a phone, upright or lying down, no text runs into the orchestra', async ({ browser }) => {
-  const page = await (await browser.newContext(SMALL)).newPage()
-  await page.goto('/')
-  const clashes = () =>
-    page.evaluate(() => {
-      const stage = document.querySelector('.stage') as HTMLElement
-      const place = (name: string) => Number.parseFloat(stage.style.getPropertyValue(name))
-      const [cx, cy, podium] = [place('--cx'), place('--cy'), place('--podium')]
-      const upright = stage.matches('.is-portrait')
-      return [...stage.querySelectorAll('.pieces span, .dial > p, .tagline, .count, .tools button')]
-        .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-        .filter((el) => {
-          const text = document.createRange()
-          text.selectNodeContents(el)
-          return [...text.getClientRects()].some(({ left, right, top, bottom }) => {
-            const x = Math.max(left, Math.min(cx, right)) - cx
-            const y = Math.max(top, Math.min(cy, bottom)) - cy
-            // The podium takes up a fixed share of the hall. Lying down, the hall is the half circle above it.
-            const reach = upright || top < cy - 2 ? podium / 0.262 : podium
-            return right > left && Math.hypot(x, y) < reach - 1
-          })
+/** Words with something drawn behind them, or out of the screen. */
+const clashes = (page: Page) =>
+  page.evaluate(() => {
+    const canvas = document.querySelector('canvas') as HTMLCanvasElement
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+    const scale = canvas.width / canvas.clientWidth
+    const words = [
+      ...document.querySelectorAll('h2, .door > *, .player p, .player-tools button, .pieces span, .dial > p, .tools > *'),
+    ]
+    return words
+      .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      .filter((el) => {
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        return [...text.getClientRects()].some(({ left, right, top, bottom, width, height }) => {
+          if (width === 0) return false
+          if (left < 0 || right > innerWidth || top < 0 || bottom > innerHeight) return true
+          const { data } = ctx.getImageData(left * scale, top * scale, width * scale, height * scale)
+          return new Uint32Array(data.buffer).some((pixel, _, all) => pixel !== all[0])
         })
-        .map((el) => el.textContent?.trim())
-    })
-  for (const started of [false, true]) {
-    if (started) {
-      await page.getByRole('button', { name: 'Lancer l’orchestre' }).click()
-      await expect(page.getByText('Première Gymnopédie')).toBeVisible()
-    }
+      })
+      .map((el) => el.textContent?.trim())
+  })
+
+test('on a phone, upright or lying down, no drawing runs into the words', async ({ browser }) => {
+  const stage = await (await browser.newContext(SMALL)).newPage()
+  await stage.goto('/')
+  const check = async (...pages: Page[]) => {
     for (const [width, height] of [
+      [320, 454],
       [375, 553],
       [390, 664],
       [667, 331],
       [844, 340],
-    ] as const) {
-      await page.setViewportSize({ width, height })
-      await expect.poll(clashes).toEqual([])
-    }
+    ] as const)
+      for (const page of pages) {
+        await page.setViewportSize({ width, height })
+        await expect.poll(() => clashes(page)).toEqual([])
+      }
   }
+  await check(stage)
+  await stage.getByRole('button', { name: 'Lancer l’orchestre' }).click()
+  const code = stage.locator('[data-ref=code]')
+  await expect(code).toHaveText(/^[B-Z]{4}$/)
+  const phone = await (await browser.newContext(SMALL)).newPage()
+  await phone.goto(`/#${await code.textContent()}`)
+  await phone.getByRole('button', { name: 'Entrer en scène' }).click()
+  // Of all the instruments, the lowest drum of the timpani comes closest to the words.
+  await phone.getByRole('button', { name: 'Changer d’instrument' }).click()
+  await phone.getByRole('button', { name: 'Timbales' }).click()
+  await expect(phone.getByRole('heading', { name: 'Timbales' })).toBeVisible()
+  await check(phone)
+  // Back at the door, the phone finds its instrument again, with a name on two lines.
+  await phone.reload()
+  await expect(phone.getByRole('heading', { name: 'les timbales' })).toBeVisible()
+  await check(stage, phone)
 })
 
 test('on a phone, an instrument taken on the stage fills the screen, upright or lying down', async ({ browser }) => {
