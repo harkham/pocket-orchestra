@@ -7,7 +7,7 @@
 **[Lancez l’orchestre dans votre navigateur](https://harkham.github.io/pocket-orchestra/fr/)**, avec le son.
 
 <details>
-<summary>Ou regardez ce film avec le son (26 secondes)</summary>
+<summary>Ou regardez ce film avec le son (26 secondes, GitHub le lance en muet)</summary>
 
 https://github.com/user-attachments/assets/cc097b71-fa10-441c-b1b2-05baf69f59e7
 

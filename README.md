@@ -7,7 +7,7 @@
 **[Start the orchestra in your browser](https://harkham.github.io/pocket-orchestra/)**, with the sound on.
 
 <details>
-<summary>Or watch this film with its sound (26 seconds)</summary>
+<summary>Or watch this film with its sound (26 seconds, GitHub starts it muted)</summary>
 
 https://github.com/user-attachments/assets/7b5aa52d-051d-486a-b355-c5679d44ede5
 
