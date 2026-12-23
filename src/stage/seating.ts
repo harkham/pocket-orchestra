@@ -24,7 +24,7 @@ export interface Hall {
   portrait: boolean
 }
 
-/** The space the rest of the page leaves to the hall. */
+/** The space the rest of the page needs above and below the hall. */
 export interface Frame {
   portrait: boolean
   top: number

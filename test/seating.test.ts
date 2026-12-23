@@ -6,11 +6,15 @@ const SCREENS = [
   [1600, 900],
   [1024, 768],
   [844, 390],
+  [667, 331],
   [390, 844],
+  // The same phone and a smaller one, with the bars of the browser.
+  [390, 664],
+  [375, 553],
 ] as const
 
 const hallOf = ([w, h]: readonly [number, number]) =>
-  hallFor(w, h, w > h ? { portrait: false, top: 26, bottom: 0 } : { portrait: true, top: 108, bottom: 214 })
+  hallFor(w, h, w > h ? { portrait: false, top: 26, bottom: 84 } : { portrait: true, top: 108, bottom: 214 })
 const middle = (p: Place) => ({ a: (p.a0 + p.a1) / 2, r: (p.r0 + p.r1) / 2 })
 
 describe('the hall', () => {

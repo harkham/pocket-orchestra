@@ -255,7 +255,7 @@ const drums: Draw = (g, hits, now, inst) => {
     const e = strongest(mine, (h) => struck(h, now, 260))
     const u = (i + 0.5) / n
     const v = roomy ? (i % 2 ? 0.7 : 0.29) : 0.5
-    const r = Math.min((g.p.span / n) * (roomy ? 0.66 : 0.46), g.p.depth * (roomy ? 0.29 : 0.48)) * (1 - 0.07 * i)
+    const r = Math.min((g.p.span / n) * (roomy ? 0.6 : 0.46), g.p.depth * (roomy ? 0.29 : 0.48)) * (1 - 0.07 * i)
     const last = mine.at(-1)
     const age = last ? now - last.t : 0
     const shake = 1 + 0.05 * e * Math.sin(age * 0.045)

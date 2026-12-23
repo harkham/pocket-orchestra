@@ -79,7 +79,12 @@ export function mountPhone(app: HTMLElement, code: string): void {
         inst,
         () => session.now(),
         () => session.state,
-        () => ({ top: 64, bottom: root.clientHeight - $('lead').offsetTop + 36 }),
+        () => {
+          const { offsetTop, offsetLeft, offsetWidth } = $('lead')
+          // On a phone lying down, the words take the left half of the screen.
+          if (offsetLeft + offsetWidth < root.clientWidth * 0.6) return { top: 64, bottom: 24, left: root.clientWidth / 2 + 14 }
+          return { top: 64, bottom: root.clientHeight - offsetTop + 36, left: 0 }
+        },
       )
     }
   })

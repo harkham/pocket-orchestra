@@ -12,6 +12,13 @@ const HORIZONTAL = new Set(['harp', 'bass'])
 /** Ink on color: the fade goes through red, or it would turn gray. */
 const INK = { rest: DEEP, mid: '#c4123f', lit: '#ffffff' }
 
+/** The space the words take around the instrument. */
+export interface Insets {
+  top: number
+  bottom: number
+  left: number
+}
+
 /** The instrument in full screen: the same sign as on the stage, laid flat under the fingers. */
 export class Surface {
   inst: Instrument
@@ -29,7 +36,7 @@ export class Surface {
     inst: Instrument,
     private readonly now: () => number,
     private readonly state: () => RoomState | null,
-    private readonly insets: () => { top: number; bottom: number },
+    private readonly insets: () => Insets,
   ) {
     this.inst = inst
     this.ctx = canvas.getContext('2d', { alpha: false }) as CanvasRenderingContext2D
@@ -61,9 +68,10 @@ export class Surface {
   }
 
   private box() {
-    const { top, bottom } = this.insets()
+    const { top, bottom, left } = this.insets()
     const side = Math.max(20, this.width * 0.06)
-    return { x: side, y: top, w: this.width - side * 2, h: Math.max(80, this.height - top - bottom) }
+    const x = Math.max(side, left)
+    return { x, y: top, w: this.width - x - side, h: Math.max(80, this.height - top - bottom) }
   }
 
   private resize(): void {
