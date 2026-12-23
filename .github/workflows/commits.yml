@@ -1,0 +1,40 @@
+name: Commit messages
+
+# The next version number is computed from these messages, so they are checked.
+# A file of its own: editing a title must not start the tests again.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  messages:
+    name: Conventional Commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # “Squash and merge” turns the title into the commit message.
+      - name: Check the title
+        run: node scripts/check-commits.mjs --title "$TITLE"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+      - name: Check every commit
+        if: ${{ !cancelled() }}
+        run: node scripts/check-commits.mjs --range "$BASE..$HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

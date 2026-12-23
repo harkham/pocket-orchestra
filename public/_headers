@@ -1,0 +1,4 @@
+# The names of these files contain their fingerprint: they never change.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
