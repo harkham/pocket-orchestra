@@ -1,0 +1,12 @@
+node_modules
+dist
+.wrangler
+.cache-samples
+test-results
+playwright-report
+.DS_Store
+.dev.vars
+.cloudflare
+
+# Too heavy for the repository, and GitHub would not play them: to be dropped into the READMEs by hand.
+docs/*/film.mp4

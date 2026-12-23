@@ -1,0 +1,7 @@
+#!/bin/sh
+# Enabled by “npm install”. CI runs the same check on every pull request.
+if ! command -v node >/dev/null; then
+  echo 'Commit message not checked: node was not found. CI will do it.' >&2
+  exit 0
+fi
+exec node scripts/check-commits.mjs --file "$1"

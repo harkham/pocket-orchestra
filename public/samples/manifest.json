@@ -1,0 +1,816 @@
+{
+ "violin": {
+  "long": [
+   {
+    "file": "violin-long-55.mp3",
+    "root": 55,
+    "lead": 0.08,
+    "loop": [
+     0.85,
+     1.502789
+    ]
+   },
+   {
+    "file": "violin-long-59.mp3",
+    "root": 59,
+    "lead": 0.07,
+    "loop": [
+     0.85,
+     1.771565
+    ]
+   },
+   {
+    "file": "violin-long-62.mp3",
+    "root": 62.02,
+    "lead": 0.15,
+    "loop": [
+     0.85,
+     2.045646
+    ]
+   },
+   {
+    "file": "violin-long-66.mp3",
+    "root": 65.98,
+    "lead": 0.13,
+    "loop": [
+     0.85,
+     1.983651
+    ]
+   },
+   {
+    "file": "violin-long-69.mp3",
+    "root": 69,
+    "lead": 0.08,
+    "loop": [
+     0.85,
+     1.501066
+    ]
+   },
+   {
+    "file": "violin-long-72.mp3",
+    "root": 72.02,
+    "lead": 0.09,
+    "loop": [
+     0.85,
+     1.918776
+    ]
+   },
+   {
+    "file": "violin-long-76.mp3",
+    "root": 76,
+    "lead": 0.13,
+    "loop": [
+     0.85,
+     1.584104
+    ]
+   },
+   {
+    "file": "violin-long-79.mp3",
+    "root": 79,
+    "lead": 0.13,
+    "loop": [
+     0.85,
+     1.883605
+    ]
+   },
+   {
+    "file": "violin-long-83.mp3",
+    "root": 83,
+    "lead": 0.23,
+    "loop": [
+     0.85,
+     1.915442
+    ]
+   },
+   {
+    "file": "violin-long-86.mp3",
+    "root": 86.02,
+    "lead": 0.19,
+    "loop": [
+     0.85,
+     1.711723
+    ]
+   }
+  ],
+  "short": [
+   {
+    "file": "violin-short-55.mp3",
+    "root": 54.98,
+    "lead": 0.1
+   },
+   {
+    "file": "violin-short-59.mp3",
+    "root": 58.94,
+    "lead": 0.1
+   },
+   {
+    "file": "violin-short-62.mp3",
+    "root": 61.96,
+    "lead": 0.1
+   },
+   {
+    "file": "violin-short-66.mp3",
+    "root": 66.02,
+    "lead": 0.11
+   },
+   {
+    "file": "violin-short-69.mp3",
+    "root": 68.98,
+    "lead": 0.13
+   },
+   {
+    "file": "violin-short-72.mp3",
+    "root": 71.94,
+    "lead": 0.11
+   },
+   {
+    "file": "violin-short-76.mp3",
+    "root": 75.96,
+    "lead": 0.06
+   },
+   {
+    "file": "violin-short-79.mp3",
+    "root": 79.02,
+    "lead": 0.09
+   },
+   {
+    "file": "violin-short-83.mp3",
+    "root": 82.98,
+    "lead": 0.1
+   },
+   {
+    "file": "violin-short-86.mp3",
+    "root": 86.04,
+    "lead": 0.08
+   }
+  ]
+ },
+ "cello": {
+  "long": [
+   {
+    "file": "cello-long-36.mp3",
+    "root": 35.98,
+    "lead": 0.09,
+    "loop": [
+     0.85,
+     1.870816
+    ]
+   },
+   {
+    "file": "cello-long-40.mp3",
+    "root": 39.98,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     1.504082
+    ]
+   },
+   {
+    "file": "cello-long-43.mp3",
+    "root": 42.98,
+    "lead": 0.06,
+    "loop": [
+     0.85,
+     2.090952
+    ]
+   },
+   {
+    "file": "cello-long-47.mp3",
+    "root": 47,
+    "lead": 0.11,
+    "loop": [
+     0.85,
+     2.092812
+    ]
+   },
+   {
+    "file": "cello-long-50.mp3",
+    "root": 50,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     2.098639
+    ]
+   },
+   {
+    "file": "cello-long-53.mp3",
+    "root": 53.02,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     2.081451
+    ]
+   },
+   {
+    "file": "cello-long-57.mp3",
+    "root": 56.98,
+    "lead": 0.07,
+    "loop": [
+     0.85,
+     1.73898
+    ]
+   },
+   {
+    "file": "cello-long-60.mp3",
+    "root": 59.98,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     1.724694
+    ]
+   },
+   {
+    "file": "cello-long-64.mp3",
+    "root": 64,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     1.64483
+    ]
+   },
+   {
+    "file": "cello-long-67.mp3",
+    "root": 66.98,
+    "lead": 0.04,
+    "loop": [
+     0.85,
+     2.008027
+    ]
+   },
+   {
+    "file": "cello-long-71.mp3",
+    "root": 71.04,
+    "lead": 0.02,
+    "loop": [
+     0.85,
+     1.926644
+    ]
+   }
+  ],
+  "short": [
+   {
+    "file": "cello-short-36.mp3",
+    "root": 36.06,
+    "lead": 0.04
+   },
+   {
+    "file": "cello-short-40.mp3",
+    "root": 39.96,
+    "lead": 0.03
+   },
+   {
+    "file": "cello-short-43.mp3",
+    "root": 43,
+    "lead": 0.03
+   },
+   {
+    "file": "cello-short-47.mp3",
+    "root": 47.1,
+    "lead": 0.04
+   },
+   {
+    "file": "cello-short-50.mp3",
+    "root": 50,
+    "lead": 0.07
+   },
+   {
+    "file": "cello-short-53.mp3",
+    "root": 53.02,
+    "lead": 0.06
+   },
+   {
+    "file": "cello-short-57.mp3",
+    "root": 57.04,
+    "lead": 0.1
+   },
+   {
+    "file": "cello-short-60.mp3",
+    "root": 60.12,
+    "lead": 0.06
+   },
+   {
+    "file": "cello-short-64.mp3",
+    "root": 63.98,
+    "lead": 0.05
+   },
+   {
+    "file": "cello-short-67.mp3",
+    "root": 66.9,
+    "lead": 0.08
+   },
+   {
+    "file": "cello-short-71.mp3",
+    "root": 70.98,
+    "lead": 0.08
+   }
+  ]
+ },
+ "bass": {
+  "long": [
+   {
+    "file": "bass-long-28.mp3",
+    "root": 27.96,
+    "lead": 0.02
+   },
+   {
+    "file": "bass-long-31.mp3",
+    "root": 30.98,
+    "lead": 0.01
+   },
+   {
+    "file": "bass-long-34.mp3",
+    "root": 34.02,
+    "lead": 0.03
+   },
+   {
+    "file": "bass-long-36.mp3",
+    "root": 35.96,
+    "lead": 0.02
+   },
+   {
+    "file": "bass-long-38.mp3",
+    "root": 38.04,
+    "lead": 0.04
+   },
+   {
+    "file": "bass-long-40.mp3",
+    "root": 39.96,
+    "lead": 0.01
+   },
+   {
+    "file": "bass-long-42.mp3",
+    "root": 42,
+    "lead": 0
+   },
+   {
+    "file": "bass-long-45.mp3",
+    "root": 45.28,
+    "lead": 0.03
+   },
+   {
+    "file": "bass-long-49.mp3",
+    "root": 49,
+    "lead": 0.01
+   },
+   {
+    "file": "bass-long-52.mp3",
+    "root": 52.02,
+    "lead": 0
+   }
+  ]
+ },
+ "harp": {
+  "long": [
+   {
+    "file": "harp-long-38.mp3",
+    "root": 37.96,
+    "lead": 0.02
+   },
+   {
+    "file": "harp-long-41.mp3",
+    "root": 40.92,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-45.mp3",
+    "root": 44.96,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-48.mp3",
+    "root": 47.98,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-52.mp3",
+    "root": 51.96,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-55.mp3",
+    "root": 54.92,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-59.mp3",
+    "root": 58.88,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-62.mp3",
+    "root": 61.88,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-65.mp3",
+    "root": 64.98,
+    "lead": 0.01
+   },
+   {
+    "file": "harp-long-69.mp3",
+    "root": 68.9,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-72.mp3",
+    "root": 71.88,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-76.mp3",
+    "root": 75.88,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-79.mp3",
+    "root": 78.94,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-83.mp3",
+    "root": 82.92,
+    "lead": 0
+   },
+   {
+    "file": "harp-long-86.mp3",
+    "root": 85.92,
+    "lead": 0
+   }
+  ]
+ },
+ "flute": {
+  "long": [
+   {
+    "file": "flute-long-60.mp3",
+    "root": 59.98,
+    "lead": 0.21,
+    "loop": [
+     0.85,
+     1.826281
+    ]
+   },
+   {
+    "file": "flute-long-64.mp3",
+    "root": 64,
+    "lead": 0.16,
+    "loop": [
+     0.85,
+     1.725397
+    ]
+   },
+   {
+    "file": "flute-long-69.mp3",
+    "root": 68.96,
+    "lead": 0.08,
+    "loop": [
+     0.85,
+     1.804104
+    ]
+   },
+   {
+    "file": "flute-long-72.mp3",
+    "root": 72,
+    "lead": 0.04,
+    "loop": [
+     0.85,
+     1.659932
+    ]
+   },
+   {
+    "file": "flute-long-76.mp3",
+    "root": 76,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     1.857664
+    ]
+   },
+   {
+    "file": "flute-long-81.mp3",
+    "root": 81.02,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     1.603152
+    ]
+   },
+   {
+    "file": "flute-long-84.mp3",
+    "root": 83.98,
+    "lead": 0.04,
+    "loop": [
+     0.85,
+     2.031905
+    ]
+   },
+   {
+    "file": "flute-long-88.mp3",
+    "root": 88.04,
+    "lead": 0.03,
+    "loop": [
+     0.85,
+     2.086871
+    ]
+   },
+   {
+    "file": "flute-long-93.mp3",
+    "root": 93,
+    "lead": 0.03,
+    "loop": [
+     0.85,
+     1.717574
+    ]
+   },
+   {
+    "file": "flute-long-96.mp3",
+    "root": 95.98,
+    "lead": 0.07,
+    "loop": [
+     0.85,
+     1.790703
+    ]
+   }
+  ],
+  "short": [
+   {
+    "file": "flute-short-69.mp3",
+    "root": 68.9,
+    "lead": 0.09
+   },
+   {
+    "file": "flute-short-72.mp3",
+    "root": 72,
+    "lead": 0.05
+   },
+   {
+    "file": "flute-short-76.mp3",
+    "root": 76,
+    "lead": 0.05
+   },
+   {
+    "file": "flute-short-81.mp3",
+    "root": 80.96,
+    "lead": 0.04
+   },
+   {
+    "file": "flute-short-84.mp3",
+    "root": 83.94,
+    "lead": 0.03
+   },
+   {
+    "file": "flute-short-88.mp3",
+    "root": 87.88,
+    "lead": 0.03
+   },
+   {
+    "file": "flute-short-93.mp3",
+    "root": 92.98,
+    "lead": 0.04
+   },
+   {
+    "file": "flute-short-96.mp3",
+    "root": 96,
+    "lead": 0.06
+   }
+  ]
+ },
+ "horn": {
+  "long": [
+   {
+    "file": "horn-long-39.mp3",
+    "root": 38.9,
+    "lead": 0.06,
+    "loop": [
+     0.85,
+     2.057642
+    ]
+   },
+   {
+    "file": "horn-long-43.mp3",
+    "root": 42.94,
+    "lead": 0.04,
+    "loop": [
+     0.85,
+     2.01068
+    ]
+   },
+   {
+    "file": "horn-long-46.mp3",
+    "root": 45.94,
+    "lead": 0.11,
+    "loop": [
+     0.85,
+     2.098957
+    ]
+   },
+   {
+    "file": "horn-long-50.mp3",
+    "root": 49.9,
+    "lead": 0.06,
+    "loop": [
+     0.85,
+     1.786644
+    ]
+   },
+   {
+    "file": "horn-long-53.mp3",
+    "root": 52.92,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     2.096259
+    ]
+   },
+   {
+    "file": "horn-long-57.mp3",
+    "root": 56.98,
+    "lead": 0.04,
+    "loop": [
+     0.85,
+     1.923356
+    ]
+   },
+   {
+    "file": "horn-long-60.mp3",
+    "root": 59.96,
+    "lead": 0.08,
+    "loop": [
+     0.85,
+     1.503583
+    ]
+   },
+   {
+    "file": "horn-long-74.mp3",
+    "root": 74.04,
+    "lead": 0.05,
+    "loop": [
+     0.85,
+     2.098753
+    ]
+   },
+   {
+    "file": "horn-long-77.mp3",
+    "root": 77,
+    "lead": 0.14,
+    "loop": [
+     0.85,
+     1.886281
+    ]
+   }
+  ],
+  "short": [
+   {
+    "file": "horn-short-39.mp3",
+    "root": 39.02,
+    "lead": 0.03
+   },
+   {
+    "file": "horn-short-43.mp3",
+    "root": 42.98,
+    "lead": 0.04
+   },
+   {
+    "file": "horn-short-46.mp3",
+    "root": 46,
+    "lead": 0.09
+   },
+   {
+    "file": "horn-short-50.mp3",
+    "root": 49.98,
+    "lead": 0.04
+   },
+   {
+    "file": "horn-short-53.mp3",
+    "root": 53,
+    "lead": 0.02
+   },
+   {
+    "file": "horn-short-57.mp3",
+    "root": 57,
+    "lead": 0.02
+   },
+   {
+    "file": "horn-short-60.mp3",
+    "root": 60.06,
+    "lead": 0.04
+   },
+   {
+    "file": "horn-short-74.mp3",
+    "root": 73.98,
+    "lead": 0.01
+   },
+   {
+    "file": "horn-short-77.mp3",
+    "root": 77,
+    "lead": 0.01
+   }
+  ]
+ },
+ "marimba": {
+  "long": [
+   {
+    "file": "marimba-long-48.mp3",
+    "root": 48.02,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-55.mp3",
+    "root": 55,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-59.mp3",
+    "root": 59.02,
+    "lead": 0.02
+   },
+   {
+    "file": "marimba-long-65.mp3",
+    "root": 65,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-72.mp3",
+    "root": 72.04,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-79.mp3",
+    "root": 78.98,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-83.mp3",
+    "root": 83,
+    "lead": 0.01
+   },
+   {
+    "file": "marimba-long-89.mp3",
+    "root": 88.98,
+    "lead": 0
+   },
+   {
+    "file": "marimba-long-96.mp3",
+    "root": 96,
+    "lead": 0
+   }
+  ]
+ },
+ "glockenspiel": {
+  "long": [
+   {
+    "file": "glockenspiel-long-79.mp3",
+    "root": 79.08,
+    "lead": 0.01
+   },
+   {
+    "file": "glockenspiel-long-84.mp3",
+    "root": 84.12,
+    "lead": 0
+   },
+   {
+    "file": "glockenspiel-long-91.mp3",
+    "root": 91.12,
+    "lead": 0
+   },
+   {
+    "file": "glockenspiel-long-96.mp3",
+    "root": 96.16,
+    "lead": 0
+   },
+   {
+    "file": "glockenspiel-long-103.mp3",
+    "root": 103.16,
+    "lead": 0
+   },
+   {
+    "file": "glockenspiel-long-108.mp3",
+    "root": 108.24,
+    "lead": 0
+   }
+  ]
+ },
+ "timpani": {
+  "long": [
+   {
+    "file": "timpani-long-47.mp3",
+    "root": 46.86,
+    "lead": 0
+   },
+   {
+    "file": "timpani-long-49.mp3",
+    "root": 49.48,
+    "lead": 0.01
+   },
+   {
+    "file": "timpani-long-52.mp3",
+    "root": 52.43,
+    "lead": 0.01
+   },
+   {
+    "file": "timpani-long-55.mp3",
+    "root": 54.55,
+    "lead": 0.01
+   }
+  ]
+ }
+}

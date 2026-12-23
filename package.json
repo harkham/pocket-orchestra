@@ -1,0 +1,40 @@
+{
+  "name": "pocket-orchestra",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Scan a QR code and your phone becomes an instrument in the orchestra, in time with everyone else's.",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "dev": "vite --host",
+    "build": "vite build",
+    "build:pages": "vite build --mode pages",
+    "preview": "vite preview --host",
+    "deploy": "cf deploy",
+    "check": "biome check . && tsc && tsc -p tsconfig.worker.json",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "film": "node scripts/film/film.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "uqr": "^0.1.3"
+  },
+  "homepage": "https://harkham.github.io/pocket-orchestra/",
+  "repository": "https://github.com/harkham/pocket-orchestra"
+}

@@ -1,0 +1,279 @@
+import { INSTRUMENTS, type Instrument, type InstrumentId, instrument } from '../../shared/instruments'
+import { piece } from '../../shared/music/pieces'
+import type { Stroke } from '../../shared/protocol'
+import { beatAt, segmentAt } from '../../shared/transport'
+import type { AudioEngine } from '../audio/engine'
+import { type Chair, Performer } from '../audio/performer'
+import type { Sampler } from '../audio/sampler'
+import { onLanguage, t } from '../i18n'
+import type { Session } from '../net/session'
+import { build, setText, setThemeColor } from '../ui/dom'
+import { Hand } from './hand'
+import { Surface } from './surface'
+
+/** After this many silent bars, the instrument goes back to its score by itself. */
+const REST_BARS = 2
+/** The middle row of keys, whatever the keyboard layout. */
+const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon']
+
+export interface PlayerOptions {
+  session: Session
+  engine: AudioEngine
+  sampler: Sampler
+  /** Given when the player is a panel beside the stage rather than a phone in full screen. */
+  onClose?: () => void
+}
+
+export interface PlayerView {
+  root: HTMLElement
+  tick(): void
+  dispose(): void
+}
+
+/** The instrument in a musician's hands. The session must be open, and the sound unlocked. */
+export function createPlayer({ session, engine, sampler, onClose }: PlayerOptions): PlayerView {
+  const { root, $ } = build<HTMLElement>(`
+    <section class="player">
+      <canvas data-ref="canvas" aria-hidden="true"></canvas>
+      <header class="player-head">
+        <h2 data-ref="name"></h2>
+        <p data-ref="nick"></p>
+      </header>
+      <div class="player-tools">
+        <button type="button" data-ref="swap"></button>
+        <button type="button" data-ref="close" hidden></button>
+      </div>
+      <footer class="player-foot">
+        <p data-ref="hint" class="player-hint"></p>
+        <p data-ref="status" class="player-status" role="status"></p>
+      </footer>
+      <dialog class="sheet" data-ref="sheet">
+        <ul data-ref="choices"></ul>
+      </dialog>
+    </section>`)
+  const canvas = $<HTMLCanvasElement>('canvas')
+  const sheet = $<HTMLDialogElement>('sheet')
+  const state = () => session.state
+  const now = () => session.now()
+  const performer = new Performer(engine, sampler, (local) => session.clock.toRoom(local), state)
+
+  let inst: Instrument = instrument(session.me?.instrument ?? 'harp')
+  let chair: Chair = performer.add(inst.id)
+  let live = false
+  let touchedAt = 0
+  let outbox: Stroke[] = []
+  let sentAt = 0
+
+  const surface = new Surface(canvas, inst, now, state, () => ({
+    top: $('name').parentElement?.getBoundingClientRect().height ?? 100,
+    bottom: root.querySelector('.player-foot')?.getBoundingClientRect().height ?? 90,
+  }))
+
+  const makeHand = () =>
+    new Hand({
+      inst,
+      engine,
+      sampler,
+      channel: chair.channel,
+      now,
+      state,
+      onStroke: (pos, vel, ms, delay) => {
+        surface.add(pos, vel, ms, delay)
+        outbox.push([round(pos), round(vel), ms])
+        if (inst.gesture === 'strike' && matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(8)
+      },
+    })
+  let hand = makeHand()
+
+  const setLive = (on: boolean) => {
+    if (live === on) return
+    live = on
+    surface.live = on
+    if (on) performer.pause(chair)
+    else chair.playing = true
+    session.send({ t: 'live', on })
+    describe()
+  }
+
+  const take = (id: InstrumentId) => {
+    if (id === inst.id) return
+    hand.releaseAll()
+    performer.remove(chair)
+    inst = instrument(id)
+    chair = performer.add(id)
+    live = false
+    surface.live = false
+    surface.inst = inst
+    hand = makeHand()
+    void prepare()
+  }
+
+  let sound: 'loading' | 'ready' | 'failed' = 'loading'
+  let retry = 0
+  const prepare = async () => {
+    clearTimeout(retry)
+    const { id } = inst
+    sound = 'loading'
+    describe()
+    const outcome = await sampler.load(id).then(
+      () => 'ready' as const,
+      () => 'failed' as const,
+    )
+    // Swapped in the meantime: the new instrument is loading on its own.
+    if (inst.id !== id) return
+    sound = outcome
+    describe()
+    if (sound === 'failed') retry = window.setTimeout(prepare, 2500)
+  }
+
+  function describe(): void {
+    const words = t.instruments[inst.id]
+    root.ariaLabel = t.player.title
+    root.style.setProperty('--ink', inst.color)
+    if (!onClose) setThemeColor(inst.color)
+    setText($('name'), words.label)
+    setText($('nick'), onClose ? t.player.here : t.player.nickname(session.me?.name ?? ''))
+    // A device without a mouse is a phone or a tablet: it has no keys to press.
+    const keys = onClose && inst.gesture !== 'strum' && matchMedia('(any-pointer: fine)').matches
+    setText($('hint'), keys ? `${words.hint} ${t.player.keys}` : words.hint)
+    setText($('swap'), t.player.swap)
+    setText($('close'), t.player.close)
+    setText($('status'), statusLine())
+  }
+
+  function statusLine(): string {
+    const playing = (session.state?.segments.at(-1)?.bpm ?? 0) > 0
+    if (session.status === 'lost') return t.player.lost
+    if (!engine.running) return t.player.asleep
+    if (sound !== 'ready') return t.player[sound]
+    if (!session.hosted) return playing ? t.player.abandoned : t.player.alone
+    if (!playing) return t.player.waiting
+    return live ? t.player.playing : t.player.following
+  }
+
+  const press = (id: number | string, u: number, v: number) => {
+    void engine.unlock()
+    touchedAt = performance.now()
+    setLive(true)
+    hand.down(id, u, v)
+  }
+  const at = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect()
+    return surface.locate(e.clientX - r.left, e.clientY - r.top)
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    canvas.setPointerCapture(e.pointerId)
+    press(e.pointerId, ...at(e))
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    touchedAt = hand.busy ? performance.now() : touchedAt
+    // A 60 Hz screen merges movements; the harp needs every one of them.
+    const steps = e.getCoalescedEvents?.() ?? []
+    for (const step of steps.length > 0 ? steps : [e]) hand.move(e.pointerId, ...at(step))
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+    canvas.addEventListener(type, (e) => hand.up(e.pointerId))
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault())
+
+  const onKey = (e: KeyboardEvent) => {
+    const i = KEYS.indexOf(e.code)
+    if (i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || sheet.open) return
+    if (e.type === 'keydown') press(e.code, (i + 0.5) / KEYS.length, 0.7)
+    else hand.up(e.code)
+  }
+  addEventListener('keydown', onKey)
+  addEventListener('keyup', onKey)
+  const onBlur = () => hand.releaseAll()
+  addEventListener('blur', onBlur)
+
+  const choice = (i: Instrument) => {
+    const li = document.createElement('li')
+    li.innerHTML = `<button type="button" style="--ink:${i.color}">${t.instruments[i.id].label}</button>`
+    const b = li.firstElementChild as HTMLButtonElement
+    if (i.id === inst.id) {
+      b.ariaCurrent = 'true'
+      b.autofocus = true
+      b.insertAdjacentHTML('beforeend', ` <small>${t.player.current}</small>`)
+    }
+    b.onclick = () => {
+      sheet.close()
+      session.send({ t: 'swap', instrument: i.id })
+    }
+    return li
+  }
+  $('swap').onclick = () => {
+    sheet.ariaLabel = t.player.choose
+    $('choices').replaceChildren(...INSTRUMENTS.map(choice))
+    sheet.showModal()
+  }
+  sheet.addEventListener('click', (e) => e.target === sheet && sheet.close())
+  if (onClose) {
+    $('close').hidden = false
+    $('close').onclick = onClose
+  }
+
+  const off = [
+    session.on('me', (me) => {
+      take(me.instrument)
+      if (!onClose) engine.trim = me.trim
+      describe()
+    }),
+    session.on('state', (s) => {
+      if (!onClose) engine.setDynamics(s.dynamics)
+      describe()
+    }),
+    session.on('status', describe),
+    session.on('host', describe),
+    engine.onChange(describe),
+    onLanguage(describe),
+    session.on('welcome', () => live && session.send({ t: 'live', on: true })),
+  ]
+  if (!onClose) {
+    engine.trim = session.me?.trim ?? 0
+    engine.setDynamics(session.state?.dynamics ?? 0.7)
+  }
+  void prepare()
+
+  return {
+    root,
+    tick() {
+      performer.tick()
+      hand.tick()
+      const at = performance.now()
+      if (hand.busy) touchedAt = at
+      if (outbox.length > 0 && at - sentAt > 55) {
+        session.send({ t: 'strokes', s: outbox.slice(-32) })
+        outbox = []
+        sentAt = at
+      }
+      if (live && at - touchedAt > restMs()) setLive(false)
+    },
+    dispose() {
+      clearTimeout(retry)
+      hand.releaseAll()
+      performer.remove(chair)
+      surface.dispose()
+      removeEventListener('keydown', onKey)
+      removeEventListener('keyup', onKey)
+      removeEventListener('blur', onBlur)
+      for (const f of off) f()
+      root.remove()
+    },
+  }
+
+  /** The score takes over again at the start of a bar, never in the middle of a phrase. */
+  function restMs(): number {
+    const segments = session.state?.segments
+    if (!segments) return 4000
+    const s = segmentAt(segments, now())
+    if (s.bpm === 0) return Number.POSITIVE_INFINITY
+    const bar = piece(s.piece).beatsPerBar
+    const beatMs = 60000 / s.bpm
+    const nearBar = beatAt(segments, now()) % bar < 0.2
+    return nearBar ? REST_BARS * bar * beatMs : Number.POSITIVE_INFINITY
+  }
+}
+
+const round = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000

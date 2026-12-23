@@ -1,0 +1,54 @@
+body {
+  margin: 0;
+  width: 1600px;
+  height: 900px;
+  overflow: hidden;
+  background: var(--deep);
+}
+
+.frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+.frame iframe {
+  display: block;
+  border: 0;
+}
+
+.device {
+  box-sizing: content-box;
+  border: 9px solid #1c0209;
+  border-radius: 54px;
+}
+
+.finger {
+  position: absolute;
+  width: 62px;
+  height: 62px;
+  margin: -31px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.7);
+  box-shadow: 0 0 0 4px var(--deep);
+}
+
+/* On the stage screen, a finger of this size would hide the slider. */
+.frame:not(.device) .finger {
+  scale: 0.55;
+}
+
+.caption {
+  position: absolute;
+  left: 46px;
+  bottom: 79px;
+  margin: 0;
+  white-space: pre-line;
+  font-size: 54px;
+  line-height: 1.08;
+  font-weight: 800;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+}
