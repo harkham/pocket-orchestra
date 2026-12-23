@@ -63,7 +63,7 @@ test('the stage changes language in the middle of a concert, without missing a b
 test('the French page speaks French to anyone, and its QR code leads to the page every phone shares', async ({ page }) => {
   const missing: string[] = []
   page.on('response', (r) => r.status() >= 400 && missing.push(r.url()))
-  for (const site of ['http://localhost:4173/', PAGES]) {
+  for (const site of [PAGES, 'http://localhost:4173/']) {
     await page.goto(`${site}fr/`)
     await expect(page.getByRole('heading', { name: 'Orchestre de poche' })).toBeVisible()
     await page.getByRole('button', { name: 'Lancer l’orchestre' }).click()
@@ -71,10 +71,9 @@ test('the French page speaks French to anyone, and its QR code leads to the page
     expect(await englishOn(page)).toEqual([])
   }
   expect(missing).toEqual([])
-  await page.goto('/fr/')
-  await start(page, 'Lancer l’orchestre')
-  const code = await page.locator('[data-ref=code]').textContent()
-  await expect(page.locator('[data-ref=qr]')).toHaveAttribute('href', `http://localhost:4173/#${code}`)
+  const code = page.locator('[data-ref=code]')
+  await expect(code).toHaveText(/^[B-Z]{4}$/)
+  await expect(page.locator('[data-ref=qr]')).toHaveAttribute('href', `http://localhost:4173/#${await code.textContent()}`)
 })
 
 test.describe('in a French browser', () => {
