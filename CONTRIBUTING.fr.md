@@ -77,3 +77,5 @@ npm run film -- --posters    # les images fixes, dont celles des liens partagés
 ```
 
 Le film demande [ffmpeg](https://ffmpeg.org), dans le `PATH` ou indiqué par la variable `FFMPEG`. Ce n’est pas une capture d’écran : la vraie application tourne avec une horloge, un réseau et une carte son virtuels, avancés [image par image](scripts/film/time.js). Le résultat est fluide quelle que soit la machine. Refaites-le quand l’interface change. Son QR code mène à l’adresse `homepage` de `package.json` : qui le scanne a un orchestre pour lui tout seul.
+
+Un README ne lit que les films hébergés par GitHub. Pour remplacer celui qui a le son, déposez chaque `film.mp4` dans la description d’une PR, enregistrez, puis mettez l’adresse donnée par GitHub dans le README de la même langue.

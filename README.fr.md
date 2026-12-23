@@ -6,6 +6,13 @@
 
 **[Lancez l’orchestre dans votre navigateur](https://harkham.github.io/pocket-orchestra/fr/)**, avec le son.
 
+<details>
+<summary>Ou regardez ce film avec le son (26 secondes)</summary>
+
+https://github.com/user-attachments/assets/cc097b71-fa10-441c-b1b2-05baf69f59e7
+
+</details>
+
 Neuf musiciens jouent sur un écran. Quand quelqu’un scanne le QR code, il prend la place de l’un d’eux : l’instrument quitte l’écran et sort de son téléphone, en mesure avec tous les autres.
 
 **Vous êtes seul ?** La page ci-dessus est faite pour vous. Cliquez sur un instrument et vous le jouez à la souris, au doigt ou au clavier, pendant que les huit autres continuent.

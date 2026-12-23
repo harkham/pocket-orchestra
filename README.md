@@ -6,6 +6,13 @@
 
 **[Start the orchestra in your browser](https://harkham.github.io/pocket-orchestra/)**, with the sound on.
 
+<details>
+<summary>Or watch this film with its sound (26 seconds)</summary>
+
+https://github.com/user-attachments/assets/7b5aa52d-051d-486a-b355-c5679d44ede5
+
+</details>
+
 Nine musicians play on a screen. Scan the QR code and you take the seat of one of them: the instrument leaves the screen and comes out of your phone, in time with all the others.
 
 **On your own?** The page above is made for you. Click an instrument and you play it with the mouse, a finger or the keyboard, while the other eight carry on.
