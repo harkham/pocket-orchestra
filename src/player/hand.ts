@@ -1,15 +1,18 @@
 import type { Instrument } from '../../shared/instruments'
-import { chordAt, pitchAt } from '../../shared/music/harmony'
-import { piece } from '../../shared/music/pieces'
 import type { RoomState } from '../../shared/protocol'
 import { beatAt, segmentAt } from '../../shared/transport'
+import { fadeOf, holdOf, pitchUnder } from '../audio/echo'
 import type { AudioEngine, Channel } from '../audio/engine'
 import type { Sampler, Voice } from '../audio/sampler'
 
 /** Subdivision that strikes snap to. */
 const GRID = 0.25
+/** Repeats are settled this long ahead, to make up for the sound card. Any longer, and a brief tap would strike twice. */
+const AHEAD_MS = 45
 
 interface Finger {
+  /** Tells it apart from the others, for those who listen from afar. */
+  n: number
   u: number
   v: number
   at: number
@@ -31,8 +34,8 @@ export interface HandDeps {
   channel: Channel
   now: () => number
   state: () => RoomState | null
-  /** A sound has just left, to be heard in `delay` ms. */
-  onStroke: (pos: number, vel: number, ms: number, delay: number) => void
+  /** A sound has just left, to be heard in `delay` ms; or a held note ends, and `vel` is 0. */
+  onStroke: (pos: number, vel: number, ms: number, delay: number, finger: number) => void
 }
 
 /**
@@ -50,10 +53,13 @@ export class Hand {
 
   down(id: number | string, u: number, v: number): void {
     const now = performance.now()
-    const f: Finger = { u, v, at: now, speed: 0, pressedAt: now, voice: null, midi: 0, level: 0, next: 0, strokedAt: 0 }
+    const taken = new Set([...this.fingers.values()].map((other) => other.n))
+    let n = 0
+    while (taken.has(n)) n++
+    const f: Finger = { n, u, v, at: now, speed: 0, pressedAt: now, voice: null, midi: 0, level: 0, next: 0, strokedAt: 0 }
     this.fingers.set(id, f)
     const { gesture } = this.deps.inst
-    if (gesture === 'strum') this.pluck(u, 0.6, 0)
+    if (gesture === 'strum') this.pluck(f, u, 0.6, 0)
     else if (gesture === 'strike') this.firstStrike(f)
     else {
       f.level = this.targetLevel(f, now)
@@ -68,7 +74,7 @@ export class Hand {
     const dt = Math.max(1, now - f.at) / 1000
     const speed = Math.hypot(u - f.u, v - f.v) / dt
     f.speed += (speed - f.speed) * Math.min(1, dt * 14)
-    if (this.deps.inst.gesture === 'strum') this.strum(f.u, u, f.speed)
+    if (this.deps.inst.gesture === 'strum') this.strum(f, u)
     f.u = u
     f.v = v
     f.at = now
@@ -78,7 +84,9 @@ export class Hand {
     const f = this.fingers.get(id)
     if (!f) return
     this.fingers.delete(id)
-    f.voice?.release(undefined, this.deps.inst.gesture === 'swell' ? 0.7 : 0.22)
+    if (!f.voice) return
+    f.voice.release(undefined, fadeOf(this.deps.inst))
+    this.deps.onStroke(f.u, 0, 0, 0, f.n)
   }
 
   releaseAll(): void {
@@ -99,7 +107,7 @@ export class Hand {
         this.sing(f, true)
         if (now - f.strokedAt > 70) {
           f.strokedAt = now
-          this.deps.onStroke(f.u, f.level, 130, 0)
+          this.deps.onStroke(f.u, f.level, 130, 0, f.n)
         }
       }
     }
@@ -117,11 +125,8 @@ export class Hand {
   }
 
   private pitch(u: number, at = this.deps.now()): number {
-    const state = this.deps.state()
-    if (!state) return pitchAt(this.deps.inst, { at: 0, pcs: [2, 6, 9] }, u)
-    const p = piece(segmentAt(state.segments, at).piece)
     // Looking half a beat ahead would let the next chord be heard too early: we stay in the present.
-    return pitchAt(this.deps.inst, chordAt(p.harmony, beatAt(state.segments, at) % p.length), u)
+    return pitchUnder(this.deps.inst, this.deps.state(), at, u)
   }
 
   /** Keeps the held note in agreement with the finger and the harmony. */
@@ -136,22 +141,22 @@ export class Hand {
     f.midi = midi
   }
 
-  private strum(from: number, to: number, speed: number): void {
+  private strum(f: Finger, to: number): void {
     const { cells } = this.deps.inst
-    const a = Math.floor(clamp(from) * cells)
+    const a = Math.floor(clamp(f.u) * cells)
     const b = Math.floor(clamp(to) * cells)
     if (a === b) return
     const step = Math.sign(b - a)
-    const vel = Math.min(1, 0.4 + speed * 0.16)
+    const vel = Math.min(1, 0.4 + f.speed * 0.16)
     const count = Math.abs(b - a)
     // A quick gesture crosses several strings at once: we spread them out instead of striking a block.
-    for (let i = 1; i <= count; i++) this.pluck((a + step * i + 0.5) / cells, vel, ((i - 1) * 14) / Math.max(1, count / 2))
+    for (let i = 1; i <= count; i++) this.pluck(f, (a + step * i + 0.5) / cells, vel, ((i - 1) * 14) / Math.max(1, count / 2))
   }
 
-  private pluck(u: number, vel: number, delay: number): void {
+  private pluck(f: Finger, u: number, vel: number, delay: number): void {
     const { sampler, channel, inst, engine, onStroke } = this.deps
-    sampler.note(channel, inst.id, this.pitch(u), vel, engine.ctx.currentTime + delay / 1000, 1)
-    onStroke(u, vel, 0, delay)
+    sampler.note(channel, inst.id, this.pitch(u), vel, engine.ctx.currentTime + delay / 1000, holdOf(inst))
+    onStroke(u, vel, 0, delay, f.n)
   }
 
   private firstStrike(f: Finger): void {
@@ -183,7 +188,7 @@ export class Hand {
     // Next piece, or a step back in time: we line up with the new bar.
     if (Math.abs(f.next - beat) > inst.every * 3) f.next = Math.ceil(beat / inst.every) * inst.every
     const wait = (f.next - beat) * beatMs
-    if (wait > 45) return
+    if (wait > AHEAD_MS) return
     const onBeat = Math.abs(f.next - Math.round(f.next)) < 0.01
     if (wait > -40) this.hit(f, onBeat ? 0.72 : 0.5, Math.max(0, wait))
     f.next += inst.every
@@ -192,8 +197,11 @@ export class Hand {
   private hit(f: Finger, vel: number, delay: number): void {
     const { sampler, channel, inst, engine, onStroke, now } = this.deps
     const midi = this.pitch(f.u, now() + delay)
-    sampler.note(channel, inst.id, midi, vel, engine.ctx.currentTime + delay / 1000, inst.id === 'bass' ? 1.2 : 0.6)
-    onStroke(f.u, vel, 0, delay)
+    const seconds = holdOf(inst)
+    // With time ahead, the delay of the sound card is made up for, and the strike is heard right on the beat.
+    const when = delay > 0 ? engine.timeFor(performance.now() + delay) - sampler.leadFor(inst.id, midi, seconds) : 0
+    sampler.note(channel, inst.id, midi, vel, Math.max(engine.ctx.currentTime, when), seconds)
+    onStroke(f.u, vel, 0, delay, f.n)
   }
 }
 

@@ -73,6 +73,8 @@ export interface Identity {
   name?: string
   trim?: number
   ready?: boolean
+  afar?: boolean
+  watch?: boolean
 }
 
 export type Status = 'connecting' | 'open' | 'lost' | 'refused'

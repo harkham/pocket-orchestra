@@ -29,8 +29,11 @@ describe('the two languages', () => {
     }
   })
 
-  it('count one phone in the singular', () => {
-    for (const { stage } of [en, fr]) expect(stage.phones(1)).not.toBe(stage.phones(2).replace('2', '1'))
+  it('count one guest in the singular', () => {
+    for (const { stage } of [en, fr]) {
+      expect(stage.guests(1)).not.toBe(stage.guests(2).replace('2', '1'))
+      expect(stage.withYou(1)).not.toBe(stage.withYou(2).replace('2', '1'))
+    }
   })
 
   it('follow the typography of each', () => {

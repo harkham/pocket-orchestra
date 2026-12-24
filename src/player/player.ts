@@ -1,6 +1,6 @@
 import { INSTRUMENTS, type Instrument, type InstrumentId, instrument } from '../../shared/instruments'
 import { piece } from '../../shared/music/pieces'
-import type { Stroke } from '../../shared/protocol'
+import { MAX_STROKES, type Stroke } from '../../shared/protocol'
 import { beatAt, segmentAt } from '../../shared/transport'
 import type { AudioEngine } from '../audio/engine'
 import { type Chair, Performer } from '../audio/performer'
@@ -9,12 +9,13 @@ import { onLanguage, t } from '../i18n'
 import type { Session } from '../net/session'
 import { build, setText, setThemeColor } from '../ui/dom'
 import { Hand } from './hand'
+import { hasKeys, KEYS, learn, letters, placesOn } from './keys'
 import { Surface } from './surface'
 
 /** After this many silent bars, the instrument goes back to its score by itself. */
 const REST_BARS = 2
-/** The middle row of keys, whatever the keyboard layout. */
-const KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon']
+/** Shortest time between two messages: the room would take us for a machine gone mad. */
+const SEND_EVERY_MS = 40
 
 export interface PlayerOptions {
   session: Session
@@ -61,8 +62,19 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
   let chair: Chair = performer.add(inst.id)
   let live = false
   let touchedAt = 0
-  let outbox: Stroke[] = []
+  let outbox: { at: number; pos: number; vel: number; ms: number; finger: number }[] = []
   let sentAt = 0
+
+  /** Tells the room what the hand has done since the last time. */
+  const flush = () => {
+    const first = outbox[0]
+    if (!first || performance.now() - sentAt < SEND_EVERY_MS) return
+    const s = outbox
+      .splice(0, MAX_STROKES)
+      .map(({ at, pos, vel, ms, finger }): Stroke => [round(pos), round(vel), ms, Math.round(at - first.at), finger])
+    session.send({ t: 'strokes', at: Math.round(first.at), s })
+    sentAt = performance.now()
+  }
 
   const surface = new Surface(canvas, inst, now, state, () => {
     const [head, foot] = [$('head'), $('foot')]
@@ -79,9 +91,12 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
       channel: chair.channel,
       now,
       state,
-      onStroke: (pos, vel, ms, delay) => {
+      onStroke: (pos, vel, ms, delay, finger) => {
+        outbox.push({ at: now() + delay, pos, vel, ms, finger })
+        // Without waiting for the next beat of the metronome, but with all the strings crossed at once.
+        queueMicrotask(flush)
+        if (vel === 0) return
         surface.add(pos, vel, ms, delay)
-        outbox.push([round(pos), round(vel), ms])
         if (inst.gesture === 'strike' && matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(8)
       },
     })
@@ -100,11 +115,14 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
   const take = (id: InstrumentId) => {
     if (id === inst.id) return
     hand.releaseAll()
+    // The room already sees us at the other instrument.
+    outbox = []
     performer.remove(chair)
     inst = instrument(id)
     chair = performer.add(id)
     live = false
     surface.live = false
+    surface.pressed.clear()
     surface.inst = inst
     hand = makeHand()
     void prepare()
@@ -135,9 +153,8 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
     if (!onClose) setThemeColor(inst.color)
     setText($('name'), words.label)
     setText($('nick'), onClose ? t.player.here : t.player.nickname(session.me?.name ?? ''))
-    // A device without a mouse is a phone or a tablet: it has no keys to press.
-    const keys = onClose && inst.gesture !== 'strum' && matchMedia('(any-pointer: fine)').matches
-    setText($('hint'), keys ? `${words.hint} ${t.player.keys}` : words.hint)
+    surface.letters = hasKeys() ? letters : null
+    setText($('hint'), hasKeys() ? `${words.hint} ${t.player.keys}` : words.hint)
     setText($('swap'), t.player.swap)
     setText($('close'), t.player.close)
     setText($('status'), statusLine())
@@ -181,13 +198,23 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
 
   const onKey = (e: KeyboardEvent) => {
     const i = KEYS.indexOf(e.code)
-    if (i < 0 || e.repeat || e.metaKey || e.ctrlKey || e.altKey || sheet.open) return
-    if (e.type === 'keydown') press(e.code, (i + 0.5) / KEYS.length, 0.7)
-    else hand.up(e.code)
+    const place = placesOn(inst.cells)[i]
+    if (place === undefined) return
+    if (e.type === 'keyup') {
+      surface.pressed.delete(i)
+      return hand.up(e.code)
+    }
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
+    learn(i, e)
+    surface.pressed.add(i)
+    press(e.code, place, 0.7)
   }
   addEventListener('keydown', onKey)
   addEventListener('keyup', onKey)
-  const onBlur = () => hand.releaseAll()
+  const onBlur = () => {
+    surface.pressed.clear()
+    hand.releaseAll()
+  }
   addEventListener('blur', onBlur)
 
   const choice = (i: Instrument) => {
@@ -245,11 +272,7 @@ export function createPlayer({ session, engine, sampler, onClose }: PlayerOption
       hand.tick()
       const at = performance.now()
       if (hand.busy) touchedAt = at
-      if (outbox.length > 0 && at - sentAt > 55) {
-        session.send({ t: 'strokes', s: outbox.slice(-32) })
-        outbox = []
-        sentAt = at
-      }
+      flush()
       if (live && at - touchedAt > restMs()) setLive(false)
     },
     dispose() {

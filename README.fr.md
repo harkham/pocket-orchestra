@@ -19,6 +19,8 @@ Neuf musiciens jouent sur un écran. Quand quelqu’un scanne le QR code, il pre
 
 **Vous êtes seul ?** La page marche tout aussi bien. Cliquez sur un instrument et vous le jouez à la souris, au doigt ou au clavier, pendant que les huit autres continuent.
 
+**Vous êtes loin l’un de l’autre ?** Envoyez le lien, ou dictez le code de quatre lettres : il se tape sous « J’ai un code ». À l’entrée, votre invité indique qu’il est ailleurs. Son ordinateur ou son téléphone joue alors tout l’orchestre, et chacun entend ce que joue l’autre.
+
 ## Le lancer chez vous
 
 Il faut [Node](https://nodejs.org) 22.19 ou plus récent.
@@ -56,6 +58,12 @@ Le réseau ne transporte jamais de son, seulement des dates.
 
 Quand vous jouez vous-même, le son part de votre téléphone sans attendre le réseau. Quand votre téléphone se verrouille, l’écran reprend sa partie, puis la lui rend à son réveil.
 
+### Quand quelqu’un joue de loin
+
+Dans une salle, c’est l’air qui mélange les instruments : chaque appareil ne joue que le sien. Quelqu’un qui est loin n’en entend rien, alors [son appareil](src/audio/ensemble.ts) joue les neuf parties de la partition.
+
+Quand un musicien prend la main, ce sont ses gestes qui voyagent, pas le son : position, force, instant et numéro du doigt. De l’[autre côté](src/audio/echo.ts), chaque geste devient une note, prise dans l’accord qu’on y entend à cet instant. Une main lointaine ne peut donc pas jouer faux non plus, seulement un peu tard. Un balayage de harpe garde son rythme quoi que fasse le réseau.
+
 ### Ce que ça donne
 
 | Mesure                                               | Résultat                                                          |
@@ -63,6 +71,7 @@ Quand vous jouez vous-même, le son part de votre téléphone sans attendre le r
 | Écart entre deux téléphones qui jouent la même note  | médiane de 0,1 à 2,3 ms selon les essais, 5,7 ms au pire          |
 | Téléphone retardé exprès de 180 ms                   | 180,0 ms mesurés et corrigés par l’accordage                      |
 | Temps de dessin d’une image avec quarante téléphones | 1,3 à 1,5 ms en médiane, 7,1 ms au pire, pour 16,7 ms disponibles |
+| Note jouée de loin, sur un réseau qui met 55 ms      | entendue 58 à 64 ms plus tard                                     |
 
 Ces mesures viennent d’un seul ordinateur (Apple M1), où des pages Chrome tiennent le rôle des téléphones, et où le micro est remplacé par une boucle. `npm run test:e2e` refait les deux premières. Le pire écart vient d’un essai sur un ordinateur débordé par d’autres programmes, où la médiane est montée à 5,6 ms. Dans une vraie salle s’ajoutent le Wi-Fi, les haut-parleurs et la vitesse du son : trois mètres d’écart valent déjà 9 ms.
 
