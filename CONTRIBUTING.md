@@ -45,7 +45,8 @@ Nobody edits a version number or creates a tag by hand: [release-please](https:/
 1. Changes land on `main`, preferably through a PR and “Squash and merge”. The tests run.
 2. If they pass, a PR named `chore(main): release X.Y.Z` is opened, or updated. It holds the new number and the new section of the `CHANGELOG.md`.
 3. It can wait. Each change that lands on `main` is added to it.
-4. Merging it is the decision to release. The tests run again, then the `vX.Y.Z` tag and the GitHub release are created, and [the site](https://harkham.github.io/pocket-orchestra/) is updated.
+4. Merging it is the decision to release. The tests run again, then the `vX.Y.Z` tag and the GitHub release are created, and the [solo copy](https://harkham.github.io/tutti/) on GitHub Pages is updated.
+5. To put it on [tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/), run `deploy/deploy.sh` on `main`, at a time when nobody is playing.
 
 `package.json` is the only place where the number is written. The build reads it, and the page shows it at the bottom of Backstage, with the short hash of the commit.
 
@@ -76,6 +77,6 @@ npm run film -- --draft      # a quick try, in the temporary folder
 npm run film -- --posters    # the still images, including those of shared links
 ```
 
-The film needs [ffmpeg](https://ffmpeg.org), in the `PATH` or given by the `FFMPEG` variable. It is not a screen capture: the real application runs with a virtual clock, network and sound card, moved forward [frame by frame](scripts/film/time.js). The result is smooth on any machine. Remake it when the interface changes. Its QR code leads to the `homepage` of `package.json`: whoever scans it gets an orchestra to themselves.
+The film needs [ffmpeg](https://ffmpeg.org), in the `PATH` or given by the `FFMPEG` variable. It is not a screen capture: the real application runs with a virtual clock, network and sound card, moved forward [frame by frame](scripts/film/time.js). The result is smooth on any machine. Remake it when the interface changes. Its QR code leads to the `homepage` of `package.json`: whoever scans it gets a stage of their own.
 
 A README only plays a film that GitHub hosts. To replace the one with the sound, drop each `film.mp4` into the description of a PR, save it, then put the address that GitHub gives it in the README of the same language.

@@ -2,10 +2,10 @@ import type { Words } from './en'
 
 export const fr: Words = {
   itself: 'Français',
-  name: 'Orchestre de poche',
+  name: 'Tutti',
   masthead: [
-    { word: 'Orchestre', narrow: false },
-    { word: 'de poche', narrow: true },
+    { word: 'Tutti', narrow: false },
+    { word: 'orchestre de poche', narrow: true },
   ],
 
   stage: {

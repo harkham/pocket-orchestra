@@ -16,6 +16,6 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["shared", "src", "test", "e2e", "scripts", "*.config.ts"],
+  "include": ["shared", "server", "src", "test", "e2e", "scripts", "*.config.ts"],
   "exclude": ["cloudflare.config.ts"]
 }

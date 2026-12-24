@@ -1,29 +1,31 @@
-# Pocket Orchestra
+# Tutti
+
+_Tutti_, “all together” in Italian, is what a score says when the whole orchestra comes in. This one fits in your pockets.
 
 [Lire en français](README.fr.md)
 
 <p><img src="docs/en/film.webp" width="960" alt="Nine instruments drawn as arcs around a QR code. A phone scans the code and takes the harp, two more take the violins and the marimba, then forty phones fill the stage."></p>
 
-**[Start the orchestra in your browser](https://harkham.github.io/pocket-orchestra/)**, with the sound on.
+**[Start the orchestra on a computer: tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/)**, with the sound on, and have the phones around you scan the code.
 
 <details>
 <summary>Or watch this film with its sound (26 seconds, GitHub starts it muted)</summary>
 
-https://github.com/user-attachments/assets/7b5aa52d-051d-486a-b355-c5679d44ede5
+https://github.com/user-attachments/assets/9e044a8a-d030-4003-8e20-f6baf288c441
 
 </details>
 
 Nine musicians play on a screen. Scan the QR code and you take the seat of one of them: the instrument leaves the screen and comes out of your phone, in time with all the others.
 
-**On your own?** The page above is made for you. Click an instrument and you play it with the mouse, a finger or the keyboard, while the other eight carry on.
+**On your own?** The page works just as well. Click an instrument and you play it with the mouse, a finger or the keyboard, while the other eight carry on.
 
 ## Run it at home
 
-This is where the phones come in. You need [Node](https://nodejs.org) 22.19 or later.
+You need [Node](https://nodejs.org) 22.19 or later.
 
 ```sh
-git clone https://github.com/harkham/pocket-orchestra.git
-cd pocket-orchestra
+git clone https://github.com/harkham/tutti.git
+cd tutti
 npm install
 npm run dev
 ```
@@ -58,7 +60,7 @@ When you play, the sound leaves your phone without waiting for the network. When
 
 | Measurement                                  | Result                                                               |
 | -------------------------------------------- | -------------------------------------------------------------------- |
-| Gap between two phones playing the same note | median from 0.1 to 1.1 ms depending on the run, 5.7 ms at worst      |
+| Gap between two phones playing the same note | median from 0.1 to 2.3 ms depending on the run, 5.7 ms at worst      |
 | A phone delayed by 180 ms on purpose         | 180.0 ms measured and corrected by the tuning                        |
 | Time to draw a frame with forty phones       | median from 1.3 to 1.5 ms, 7.1 ms at worst, out of 16.7 ms available |
 
@@ -66,35 +68,47 @@ These figures come from a single computer (Apple M1), where Chrome pages play th
 
 The “Backstage” button shows these clocks live during the concert.
 
-## One room, two homes
+## One room, three homes
 
 Who is there, who holds which instrument, where the music is: all of it fits in [one class](shared/room.ts) that knows nothing about the network or the browser.
 
-- **Online**, it lives in a Cloudflare [Durable Object](worker/index.ts). There is one per room, and it falls asleep when nobody is talking.
+- **On a server of your own**, it lives in the memory of a small [Node program](server/server.ts), which also serves the page. This is how [tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/) runs.
+- **On Cloudflare**, it lives in a [Durable Object](worker/index.ts). There is one per room, and it falls asleep when nobody is talking.
 - **Without a server**, the same class runs in the tab. That is why the page also plays on plain file hosting. If the server is only slow to answer, the concert starts in the tab, then moves online by itself.
 
 ```
 shared/    the room, the music and the protocol, without browser or server
 src/       the stage, the instruments, the sound
 src/i18n/  every text on the page, in English and in French
-worker/    the room, online
+server/    the page and its rooms, on Node
+worker/    the same rooms, on Cloudflare
+deploy/    the Docker image and the Kubernetes cluster
 test/      unit tests
 e2e/       tests in real browsers: stage, phones, tuning, languages
 scripts/   the sounds, the film and the images of this page
 ```
 
-No framework: TypeScript, Canvas and Web Audio. At run time, the only two dependencies are a typeface and a QR code generator.
+No framework: TypeScript, Canvas and Web Audio. At run time, the only dependencies are a typeface, a QR code generator and, on the Node server, `ws` for WebSockets.
 
 ## Put it online
 
-**Solo**, on any file host. [The page above](https://harkham.github.io/pocket-orchestra/) is on GitHub Pages, and [each version](CONTRIBUTING.md#how-a-version-comes-out) updates it by itself. To build it, run `npm run build:pages`: everything is in `dist`.
+**On a server of your own**, with [Docker](https://www.docker.com):
 
-**With the phones**, on Cloudflare, whose [free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) includes Durable Objects:
+```sh
+docker build -f deploy/Dockerfile -t tutti .
+docker run -p 8080:8080 tutti
+```
+
+Without Docker, `npm run build:node && npm start` does the same. Put an HTTPS proxy in front, one that lets WebSockets through and keeps the `Host` header: browsers only allow the microphone, and so the tuning, over HTTPS. For a Kubernetes cluster with Traefik and cert-manager, [deploy.sh](deploy/deploy.sh) and [k8s.yaml](deploy/k8s.yaml) are the files behind tutti.fabienjegu.fr. Run a single copy, since the rooms live in its memory. Give `ROOMS_FILE` the path of a file to write them down in, and concerts pick up where they were after a restart.
+
+**On Cloudflare**, whose [free plan](https://developers.cloudflare.com/durable-objects/platform/pricing/) includes Durable Objects:
 
 ```sh
 npx cf auth login   # the first time
 npm run deploy
 ```
+
+**Solo**, without the phones, on any file host: run `npm run build:pages` and everything is in `dist`. [A copy of the page](https://harkham.github.io/tutti/) lives this way on GitHub Pages, updated by [each version](CONTRIBUTING.md#how-a-version-comes-out).
 
 In a copy of this project, replace `homepage` and `repository` in `package.json` with your own addresses. Shared links need the first to show their picture, and Backstage needs the second to lead to the code.
 

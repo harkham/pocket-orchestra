@@ -45,7 +45,8 @@ Personne ne modifie un numéro de version ni ne crée un tag à la main : [rele
 1. Les changements arrivent sur `main`, de préférence par une PR et « Squash and merge ». Les tests se lancent.
 2. S’ils passent, une PR nommée `chore(main): release X.Y.Z` s’ouvre, ou se met à jour. Elle contient le nouveau numéro et la nouvelle section du `CHANGELOG.md`.
 3. Elle peut attendre. Chaque changement qui arrive sur `main` s’y ajoute.
-4. La fusionner, c’est décider de publier. Les tests se relancent, puis le tag `vX.Y.Z` et la release GitHub sont créés, et [le site](https://harkham.github.io/pocket-orchestra/fr/) est mis à jour.
+4. La fusionner, c’est décider de publier. Les tests se relancent, puis le tag `vX.Y.Z` et la release GitHub sont créés, et la [copie solo](https://harkham.github.io/tutti/fr/) sur GitHub Pages est mise à jour.
+5. Pour la mettre sur [tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/fr/), lancez `deploy/deploy.sh` sur `main`, à un moment où personne ne joue.
 
 `package.json` est le seul endroit où le numéro est écrit. Le build le lit, et la page l’affiche en bas des Coulisses avec l’empreinte courte du commit.
 
@@ -76,6 +77,6 @@ npm run film -- --draft      # un essai rapide, dans le dossier temporaire
 npm run film -- --posters    # les images fixes, dont celles des liens partagés
 ```
 
-Le film demande [ffmpeg](https://ffmpeg.org), dans le `PATH` ou indiqué par la variable `FFMPEG`. Ce n’est pas une capture d’écran : la vraie application tourne avec une horloge, un réseau et une carte son virtuels, avancés [image par image](scripts/film/time.js). Le résultat est fluide quelle que soit la machine. Refaites-le quand l’interface change. Son QR code mène à l’adresse `homepage` de `package.json` : qui le scanne a un orchestre pour lui tout seul.
+Le film demande [ffmpeg](https://ffmpeg.org), dans le `PATH` ou indiqué par la variable `FFMPEG`. Ce n’est pas une capture d’écran : la vraie application tourne avec une horloge, un réseau et une carte son virtuels, avancés [image par image](scripts/film/time.js). Le résultat est fluide quelle que soit la machine. Refaites-le quand l’interface change. Son QR code mène à l’adresse `homepage` de `package.json` : qui le scanne obtient sa propre scène.
 
 Un README ne lit que les films hébergés par GitHub. Pour remplacer celui qui a le son, déposez chaque `film.mp4` dans la description d’une PR, enregistrez, puis mettez l’adresse donnée par GitHub dans le README de la même langue.

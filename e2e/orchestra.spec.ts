@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test'
 import pkg from '../package.json' with { type: 'json' }
-import { PAGES } from '../playwright.config'
+import { NODE, PAGES } from '../playwright.config'
 
 interface Heard {
   id: string
@@ -30,7 +30,7 @@ async function openStage(page: Page, url = '/'): Promise<string> {
   await expect(page.getByRole('button', { name: 'Pause' }).first()).toBeVisible()
   const code = page.locator('[data-ref=code]')
   // Without a server, there is no code to show.
-  if (url === '/') await expect(code).toHaveText(/^[B-Z]{4}$/)
+  if (!url.startsWith(PAGES)) await expect(code).toHaveText(/^[B-Z]{4}$/)
   expect(errors).toEqual([])
   return (await code.textContent()) ?? ''
 }
@@ -40,11 +40,12 @@ async function openPhone(
   code: string,
   instrument: string,
   prepare?: (page: Page) => Promise<unknown>,
+  site = '/',
 ): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await context.newPage()
   await prepare?.(page)
-  await page.goto(`/#${code}`)
+  await page.goto(`${site}#${code}`)
   await page.getByRole('button', { name: 'Go on stage' }).click()
   await page.getByRole('button', { name: 'Change instrument' }).click()
   await page.getByRole('button', { name: instrument }).click()
@@ -302,6 +303,18 @@ test('a room only opens to its own page', async ({ request, baseURL }) => {
   expect(await knock('null')).toBe(403)
 })
 
+test('on a server of one’s own, phones join, play and leave', async ({ page, browser }) => {
+  const code = await openStage(page, NODE)
+  await expect(page.locator('[data-ref=qr]')).toHaveAttribute('href', `${NODE}#${code}`)
+  const harp = await openPhone(browser, code, 'Harp', undefined, NODE)
+  const flute = await openPhone(browser, code, 'Flute', undefined, NODE)
+  await expect(page.getByText('2 phones in the orchestra')).toBeVisible()
+  await page.getByRole('button', { name: 'Pause' }).first().click()
+  await expect(harp.getByText('The instrument is following the score.', { exact: false })).toBeHidden()
+  await flute.close()
+  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+})
+
 test('alone, without a server: the orchestra plays and has a seat to offer', async ({ page }) => {
   await openStage(page, PAGES)
   await expect(page.getByText('Solo room, no server')).toBeVisible()
@@ -330,8 +343,10 @@ test('without a server, the page knocks at no door and tells how to have phones 
   expect(noise).toEqual([])
 })
 
-test('without a server, the code of the film leads to an orchestra all the same', async ({ page }) => {
-  await openStage(page, `${PAGES}#BCDF`)
+test('the code of the film leads to an orchestra of one’s own, with or without a server', async ({ page }) => {
+  expect(await openStage(page, '/#OPUS')).toMatch(/^[B-Z]{4}$/)
+  await page.goto('about:blank')
+  await openStage(page, `${PAGES}#OPUS`)
   await expect(page.getByText('Solo room, no server')).toBeVisible()
 })
 
@@ -367,7 +382,9 @@ const clashes = (page: Page) =>
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
     const scale = canvas.width / canvas.clientWidth
     const words = [
-      ...document.querySelectorAll('h2, .door > *, .player p, .player-tools button, .pieces span, .dial > p, .tools > *'),
+      ...document.querySelectorAll(
+        '.stage-title span, h2, .door > *, .player p, .player-tools button, .pieces span, .dial > p, .tools > *',
+      ),
     ]
     return words
       .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
@@ -387,6 +404,7 @@ const clashes = (page: Page) =>
 test('on a phone, upright or lying down, no drawing runs into the words', async ({ browser }) => {
   const stage = await (await browser.newContext(SMALL)).newPage()
   await stage.goto('/')
+  await expect(stage.locator('canvas')).toBeVisible()
   const check = async (...pages: Page[]) => {
     for (const [width, height] of [
       [320, 454],

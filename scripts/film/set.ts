@@ -23,7 +23,10 @@ const { film } = window as unknown as { film: Film & Record<string, unknown> }
 
 /** The site being filmed: the home page, two folders above the set. */
 const SITE = new URL('../..', location.href).href
-const CODE = 'BRVS'
+/** On the screen, a code that no room can have: scanned from the film, it opens a stage (src/main.ts). */
+const CODE = 'OPUS'
+/** The one the phones of the film are given, so that they join. */
+const ROOM = 'BRVS'
 /** Time to load everything and set the clocks, before the first frame. */
 const WARM_UP_MS = 4000
 const { bpm } = piece('canon')
@@ -135,7 +138,7 @@ const phones = PHONES.map((id, i) => {
     [91.2 + i * 0.15, 92.7 + i * 0.15, inTrio(i, 940)],
   ])
   prop.el.classList.add('device')
-  film.memory[id] = { [`seat-${CODE}`]: JSON.stringify({ id: `film-${id}`, want: id }) }
+  film.memory[id] = { [`seat-${ROOM}`]: JSON.stringify({ id: `film-${id}`, want: id }) }
   return prop
 })
 
@@ -198,7 +201,7 @@ const sweep = (k: number, n: number) => 0.5 - 0.5 * Math.cos(Math.PI * n * k)
 /** The phone opens on its door, then goes on stage. */
 const join = (i: number, scan: number, enter: number) => {
   const phone = phones[i] as Prop
-  cue(scan, () => void phone.open(`${SITE}#${CODE}`, '.door'))
+  cue(scan, () => void phone.open(`${SITE}#${ROOM}`, '.door'))
   cue(enter, () => phone.click('.door-go'))
 }
 join(0, 67.3, 71.6)

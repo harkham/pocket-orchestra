@@ -1,29 +1,31 @@
-# Orchestre de poche
+# Tutti
+
+_Tutti_, « tous ensemble » en italien : c’est ce qu’indique une partition quand tout l’orchestre entre. Celui-ci tient dans vos poches.
 
 [Read in English](README.md)
 
 <p><img src="docs/fr/film.webp" width="960" alt="Neuf instruments dessinés en arcs autour d’un QR code. Un téléphone scanne le code et prend la harpe, deux autres prennent les violons et le marimba, puis quarante téléphones remplissent la scène."></p>
 
-**[Lancez l’orchestre dans votre navigateur](https://harkham.github.io/pocket-orchestra/fr/)**, avec le son.
+**[Lancez l’orchestre sur un ordinateur : tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/fr/)**, avec le son, et faites scanner le code aux téléphones qui vous entourent.
 
 <details>
 <summary>Ou regardez ce film avec le son (26 secondes, GitHub le lance en muet)</summary>
 
-https://github.com/user-attachments/assets/cc097b71-fa10-441c-b1b2-05baf69f59e7
+https://github.com/user-attachments/assets/005983f1-62a5-40c2-b71a-feb8653783a6
 
 </details>
 
 Neuf musiciens jouent sur un écran. Quand quelqu’un scanne le QR code, il prend la place de l’un d’eux : l’instrument quitte l’écran et sort de son téléphone, en mesure avec tous les autres.
 
-**Vous êtes seul ?** La page ci-dessus est faite pour vous. Cliquez sur un instrument et vous le jouez à la souris, au doigt ou au clavier, pendant que les huit autres continuent.
+**Vous êtes seul ?** La page marche tout aussi bien. Cliquez sur un instrument et vous le jouez à la souris, au doigt ou au clavier, pendant que les huit autres continuent.
 
 ## Le lancer chez vous
 
-C’est ici que les téléphones entrent en scène. Il faut [Node](https://nodejs.org) 22.19 ou plus récent.
+Il faut [Node](https://nodejs.org) 22.19 ou plus récent.
 
 ```sh
-git clone https://github.com/harkham/pocket-orchestra.git
-cd pocket-orchestra
+git clone https://github.com/harkham/tutti.git
+cd tutti
 npm install
 npm run dev
 ```
@@ -58,7 +60,7 @@ Quand vous jouez vous-même, le son part de votre téléphone sans attendre le r
 
 | Mesure                                               | Résultat                                                          |
 | ---------------------------------------------------- | ----------------------------------------------------------------- |
-| Écart entre deux téléphones qui jouent la même note  | médiane de 0,1 à 1,1 ms selon les essais, 5,7 ms au pire          |
+| Écart entre deux téléphones qui jouent la même note  | médiane de 0,1 à 2,3 ms selon les essais, 5,7 ms au pire          |
 | Téléphone retardé exprès de 180 ms                   | 180,0 ms mesurés et corrigés par l’accordage                      |
 | Temps de dessin d’une image avec quarante téléphones | 1,3 à 1,5 ms en médiane, 7,1 ms au pire, pour 16,7 ms disponibles |
 
@@ -66,35 +68,47 @@ Ces mesures viennent d’un seul ordinateur (Apple M1), où des pages Chrome tie
 
 Le bouton « Coulisses » montre ces horloges en direct pendant le concert.
 
-## Une salle, deux maisons
+## Une salle, trois maisons
 
 Qui est là, qui tient quel instrument, où en est la musique : tout cela tient dans [une classe](shared/room.ts) qui ne connaît ni le réseau ni le navigateur.
 
-- **En ligne**, elle vit dans un [Durable Object](worker/index.ts) de Cloudflare. Il y en a un par salle, qui s’endort quand plus personne ne parle.
+- **Sur votre propre serveur**, elle vit dans la mémoire d’un petit [programme Node](server/server.ts), qui sert aussi la page. C’est ainsi que tourne [tutti.fabienjegu.fr](https://tutti.fabienjegu.fr/fr/).
+- **Sur Cloudflare**, elle vit dans un [Durable Object](worker/index.ts). Il y en a un par salle, qui s’endort quand plus personne ne parle.
 - **Sans serveur**, la même classe tourne dans l’onglet. C’est pour cela que la page joue aussi sur un simple hébergement de fichiers. Si le serveur est seulement lent à répondre, le concert commence dans l’onglet, puis passe en ligne tout seul.
 
 ```
 shared/    la salle, la musique et le protocole, sans navigateur ni serveur
 src/       la scène, les instruments, le son
 src/i18n/  tous les textes de la page, en anglais et en français
-worker/    la salle en ligne
+server/    la page et ses salles, sur Node
+worker/    les mêmes salles, sur Cloudflare
+deploy/    l’image Docker et le cluster Kubernetes
 test/      tests unitaires
 e2e/       tests dans de vrais navigateurs : scène, téléphones, accordage, langues
 scripts/   les sons, le film et les images de cette page
 ```
 
-Pas de framework : TypeScript, Canvas et Web Audio. À l’exécution, les deux seules dépendances sont une police et un générateur de QR codes.
+Pas de framework : TypeScript, Canvas et Web Audio. À l’exécution, les seules dépendances sont une police, un générateur de QR codes et, sur le serveur Node, `ws` pour les WebSockets.
 
 ## Mettre en ligne
 
-**En solo**, sur n’importe quel hébergement de fichiers. [La page ci-dessus](https://harkham.github.io/pocket-orchestra/fr/) est sur GitHub Pages, et [chaque version](CONTRIBUTING.fr.md#comment-sort-une-version) la met à jour toute seule. Pour la construire, lancez `npm run build:pages` : tout est dans `dist`.
+**Sur votre propre serveur**, avec [Docker](https://www.docker.com) :
 
-**Avec les téléphones**, sur Cloudflare, dont l’[offre gratuite](https://developers.cloudflare.com/durable-objects/platform/pricing/) comprend les Durable Objects :
+```sh
+docker build -f deploy/Dockerfile -t tutti .
+docker run -p 8080:8080 tutti
+```
+
+Sans Docker, `npm run build:node && npm start` fait la même chose. Placez devant un proxy HTTPS qui laisse passer les WebSockets et conserve l’en-tête `Host` : les navigateurs n’autorisent le micro, donc l’accordage, qu’en HTTPS. Pour un cluster Kubernetes avec Traefik et cert-manager, [deploy.sh](deploy/deploy.sh) et [k8s.yaml](deploy/k8s.yaml) sont les fichiers qui font tourner tutti.fabienjegu.fr. Lancez une seule copie, car les salles vivent dans sa mémoire. Donnez à `ROOMS_FILE` le chemin d’un fichier où les noter, et les concerts reprennent où ils en étaient après un redémarrage.
+
+**Sur Cloudflare**, dont l’[offre gratuite](https://developers.cloudflare.com/durable-objects/platform/pricing/) comprend les Durable Objects :
 
 ```sh
 npx cf auth login   # la première fois
 npm run deploy
 ```
+
+**En solo**, sans les téléphones, sur n’importe quel hébergement de fichiers : lancez `npm run build:pages` et tout est dans `dist`. [Une copie de la page](https://harkham.github.io/tutti/fr/) vit ainsi sur GitHub Pages, mise à jour par [chaque version](CONTRIBUTING.fr.md#comment-sort-une-version).
 
 Dans une copie de ce projet, remplacez `homepage` et `repository` dans `package.json` par vos propres adresses. Les liens partagés ont besoin de la première pour afficher leur image, et les Coulisses de la seconde pour mener au code.
 

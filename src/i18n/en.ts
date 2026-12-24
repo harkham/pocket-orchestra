@@ -13,11 +13,11 @@ interface InstrumentWords {
 
 export const en = {
   itself: 'English',
-  name: 'Pocket Orchestra',
-  /** The name as the stage draws it: the orchestra spread wide, the pocket squeezed. */
+  name: 'Tutti',
+  /** The name as the stage draws it: “all together” spread wide, the pocket squeezed. */
   masthead: [
-    { word: 'Pocket', narrow: true },
-    { word: 'Orchestra', narrow: false },
+    { word: 'Tutti', narrow: false },
+    { word: 'pocket orchestra', narrow: true },
   ],
 
   stage: {
