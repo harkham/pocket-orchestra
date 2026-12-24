@@ -100,6 +100,12 @@ test('in the same room, a computer shows the stage but only sounds its own instr
   await expect(guest.getByText('Or press the keys shown.', { exact: false })).toBeVisible()
   await expect.poll(silentOn(stage)).toEqual(['harp'])
   expect(await guest.evaluate(() => (window as unknown as Chairs).orchestra.performer)).toBeUndefined()
+  // Squeezed until nothing of the instrument is left, it keeps quiet about it.
+  const errors: string[] = []
+  guest.on('pageerror', (e) => errors.push(String(e)))
+  await guest.setViewportSize({ width: 30, height: 300 })
+  await guest.waitForTimeout(300)
+  expect(errors).toEqual([])
 })
 
 test('a distant musician hears the orchestra on a phone too, and a wrong code leads somewhere', async ({ browser }) => {

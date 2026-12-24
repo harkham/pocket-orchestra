@@ -130,6 +130,8 @@ export class Surface {
     const places = placesOn(inst.cells)
     const apart = Math.min(...places.slice(1).map((u, i) => u - (places[i] as number))) * (across ? b.w : b.h)
     const r = Math.min(KEY, apart * 0.88) / 2
+    // Too little room to read them, or a page still being laid out.
+    if (r < 4) return
     ctx.font = `700 ${r * 1.1}px "Archivo Variable", sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'

@@ -89,6 +89,10 @@
     }
   }
 
+  // A phone has no mouse, and so no keyboard whose letters would be drawn on the instrument.
+  const media = window.matchMedia.bind(window)
+  window.matchMedia = (query) => media(query === '(any-pointer: fine)' && window.name !== 'stage' ? 'not all' : query)
+
   const memory = new Map(Object.entries(film.memory[window.name] ?? {}))
   const sessionStorage = { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }
   Object.defineProperty(window, 'sessionStorage', { value: sessionStorage })
