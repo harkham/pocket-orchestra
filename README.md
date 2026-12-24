@@ -11,7 +11,7 @@ _Tutti_, “all together” in Italian, is what a score says when the whole orch
 <details>
 <summary>Or watch this film with its sound (26 seconds, GitHub starts it muted)</summary>
 
-https://github.com/user-attachments/assets/9e044a8a-d030-4003-8e20-f6baf288c441
+https://github.com/user-attachments/assets/791dbb97-2c94-4268-8a16-3b9b6c2e8068
 
 </details>
 
