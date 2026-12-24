@@ -1,21 +1,21 @@
-import { renderSVG } from 'uqr'
 import { INSTRUMENTS, type InstrumentId } from '../../shared/instruments'
 import { PIECES, piece } from '../../shared/music/pieces'
 import type { ClientMessage, RoomState } from '../../shared/protocol'
 import { Room } from '../../shared/room'
 import { BPM_MAX, BPM_MIN } from '../../shared/transport'
 import { AudioEngine } from '../audio/engine'
-import { type Chair, heartbeat, Performer } from '../audio/performer'
+import { Ensemble } from '../audio/ensemble'
+import { heartbeat } from '../audio/performer'
 import { Sampler } from '../audio/sampler'
 import { decimal, languageSwitch, onLanguage, t } from '../i18n'
 import { type Connect, inTab, overWebSocket, Session } from '../net/session'
 import { createPlayer, type PlayerView } from '../player/player'
 import { SITE } from '../site'
-import { DEEP, PALE } from '../ui/color'
 import { build, randomId, setText, store, throttle } from '../ui/dom'
 import { backstage, colophon, HERE } from './backstage'
 import { Scene } from './scene'
-import { type Hall, sectionOf } from './seating'
+import type { Hall } from './seating'
+import { fullScreenOn, masthead, orient, pickOn, placePodium, qrCode, shareOn } from './set'
 import { tune } from './tuning'
 
 /** Without vowels, chance cannot spell a word one would regret projecting. */
@@ -25,6 +25,9 @@ const SERVER_PATIENCE_MS = 2500
 
 /** On plain file hosting no phone can join: “Invite” leads to what it takes to open a room of one's own. */
 const ELSEWHERE = !__SERVER__ && __REPOSITORY__ !== ''
+
+/** A room's code, typed as is or at the end of the link that leads there. */
+const CODE = /(?:^|#)([B-DF-HJ-NP-TV-Z]{4})$/i
 
 const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => LETTERS[b % LETTERS.length]).join('')
 
@@ -104,6 +107,7 @@ export function mountStage(app: HTMLElement): void {
         <p class="tagline" data-ref="tagline"></p>
         <p class="count" data-ref="count" role="status"></p>
         <button type="button" data-ref="invite" hidden></button>
+        <button type="button" data-ref="join" hidden></button>
         <button type="button" data-ref="tune"></button>
         <button type="button" data-ref="backstage" aria-expanded="false"></button>
         <button type="button" data-ref="full"></button>
@@ -135,6 +139,18 @@ export function mountStage(app: HTMLElement): void {
           <button type="button" data-ref="inviteClose"></button>
         </div>
       </dialog>
+      <dialog class="note" data-ref="joinDialog" aria-labelledby="join-title">
+        <h2 id="join-title" data-ref="joinTitle"></h2>
+        <form data-ref="joinForm" novalidate>
+          <label for="join-code" data-ref="joinLabel"></label>
+          <input id="join-code" data-ref="joinCode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="join-error">
+          <p id="join-error" data-ref="joinError" role="alert"></p>
+          <div class="note-actions">
+            <button type="submit" class="primary" data-ref="joinGo"></button>
+            <button type="button" data-ref="joinClose"></button>
+          </div>
+        </form>
+      </dialog>
     </main>`)
   app.replaceChildren(root)
 
@@ -157,13 +173,13 @@ export function mountStage(app: HTMLElement): void {
     now: () => (real() ? session.now() : calm ? (preview.segments[0]?.t ?? 0) + 2310 : performance.now()),
     state: () => (real() ? session.state : preview),
   })
-  const performer = new Performer(
+  // Whoever is in the room is heard through their own device; whoever is not, through this screen.
+  const ensemble = new Ensemble(
     engine,
     sampler,
-    (local) => session.clock.toRoom(local),
-    () => session?.state ?? null,
+    () => session,
+    (m) => !m.afar,
   )
-  const chairs = new Map<InstrumentId, Chair>()
   let hall: Hall = scene.hall
 
   // ——— The room ———
@@ -188,7 +204,10 @@ export function mountStage(app: HTMLElement): void {
     const room = new Session(link, { role: 'host', id: 'host', key })
     room.on('musicians', showMusicians)
     room.on('state', showState)
-    room.on('strokes', (m) => scene.addStrokes(m.id, m.s))
+    room.on('strokes', (m) => {
+      scene.addStrokes(m.id, m.s)
+      ensemble.receive(m.id, m.at, m.s)
+    })
     room.on('welcome', () => {
       if (room === awaited) relieve(room, link)
       for (const order of waiting.values()) room.send(order)
@@ -244,7 +263,7 @@ export function mountStage(app: HTMLElement): void {
   function relieve(room: Session, link: Connect): void {
     const tab = session.state
     awaited = null
-    performer.reset()
+    ensemble.reset()
     take(room, link, true)
     const last = tab?.segments.at(-1)
     if (!tab || !last || playing()) return
@@ -269,25 +288,14 @@ export function mountStage(app: HTMLElement): void {
     const address = new URL(`#${code}`, SITE)
     if (__LAN__ && /^(localhost|127\.)/.test(address.hostname)) address.hostname = __LAN__
     const url = address.href
-    const svg = renderSVG(url, { ecc: 'M', border: 0, blackColor: DEEP, whiteColor: PALE })
+    const svg = qrCode(url)
     for (const ref of ['qr', 'inviteQr']) {
       $<HTMLAnchorElement>(ref).href = url
       $(ref).innerHTML = svg
     }
     setText($('code'), code)
     setText($('inviteText'), t.stage.scan(code))
-    $('share').onclick = async () => {
-      try {
-        if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: t.name, url })
-        else {
-          await navigator.clipboard.writeText(url)
-          setText($('share'), t.stage.copied)
-          setTimeout(() => setText($('share'), t.stage.text.share), 1800)
-        }
-      } catch {
-        setText($('inviteText'), url)
-      }
-    }
+    shareOn($('share'), url, $('inviteText'))
   }
 
   // ——— The podium, at the center of the arcs ———
@@ -302,16 +310,11 @@ export function mountStage(app: HTMLElement): void {
 
   scene.onLayout = (h) => {
     hall = h
-    const s = root.style
-    s.setProperty('--cx', `${h.cx}px`)
-    s.setProperty('--cy', `${h.cy}px`)
-    s.setProperty('--podium', `${h.podium}px`)
+    placePodium(root, h)
     arrangePodium()
   }
   const measure = () => {
-    // From the whole page. The scene alone shrinks when someone plays beside it: it would dither forever.
-    const portrait = root.clientWidth < root.clientHeight * 1.05
-    root.classList.toggle('is-portrait', portrait)
+    const portrait = orient(root)
     const { offsetTop, offsetHeight } = $('title')
     // Upright, the orchestra fills the screen until the concert starts, then steps back to let the controls in.
     const bottom = started ? 214 : root.clientHeight - $('tools').offsetTop + 14
@@ -341,23 +344,19 @@ export function mountStage(app: HTMLElement): void {
   function showMusicians(): void {
     const list = session.musicians
     scene.setMusicians(list)
-    for (const [id, chair] of chairs) {
-      // A phone holds this chair: the screen leaves it the part, and takes it back if the phone falls asleep.
-      if (list.some((m) => m.instrument === id && m.ready)) performer.pause(chair)
-      else chair.playing = true
-    }
-    const phones = list.filter((m) => m.id !== guest?.session.identity.id)
+    ensemble.arrange()
+    const guests = list.filter((m) => m.id !== guest?.session.identity.id)
     const outdated = session.status === 'refused'
     const lost = session.status === 'lost' && session.state !== null
     root.classList.toggle('is-lost', lost || outdated)
     let count = ''
     if (outdated) count = t.stage.outdated
     else if (lost) count = t.stage.lost
-    else if (phones.length > 0) count = t.stage.phones(phones.length)
+    else if (guests.length > 0) count = t.stage.guests(guests.length)
     else if (awaited) count = t.stage.awaited
-    else if (session.state) count = online ? t.stage.noPhones : t.stage.solo
+    else if (session.state) count = online ? t.stage.noGuests : t.stage.solo
     setText($('count'), count)
-    $('tune').hidden = !online || !phones.some((m) => m.ready)
+    $('tune').hidden = !online || !guests.some((m) => m.ready && !m.afar)
     let tagline = __SERVER__ ? t.stage.welcome : t.stage.welcomeAlone
     if (guest?.view) tagline = t.stage.guest
     else if (started) tagline = online && !portrait() ? t.stage.scanOrClick : t.stage.pick
@@ -400,19 +399,7 @@ export function mountStage(app: HTMLElement): void {
     showMusicians()
   }
 
-  const canvas = scene.canvas
-  canvas.addEventListener('pointermove', (e) => {
-    const r = canvas.getBoundingClientRect()
-    scene.hover = e.pointerType === 'mouse' ? scene.instrumentAt(e.clientX - r.left, e.clientY - r.top) : null
-    canvas.style.cursor = scene.hover ? 'pointer' : ''
-    canvas.title = scene.hover ? t.stage.playThe(t.instruments[scene.hover].the) : ''
-  })
-  canvas.addEventListener('pointerleave', () => (scene.hover = null))
-  canvas.addEventListener('click', (e) => {
-    const r = canvas.getBoundingClientRect()
-    const id = scene.instrumentAt(e.clientX - r.left, e.clientY - r.top)
-    if (id) void sit(id)
-  })
+  pickOn(scene, (id) => void sit(id))
 
   // ——— Conducting ———
 
@@ -501,12 +488,30 @@ export function mountStage(app: HTMLElement): void {
 
   // ——— Tools ———
 
-  $('full').onclick = () =>
-    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-  $('full').hidden = !document.fullscreenEnabled
+  fullScreenOn($)
   const invite = $<HTMLDialogElement>('inviteDialog')
   $('invite').onclick = () => invite.showModal()
   $('inviteClose').onclick = () => invite.close()
+
+  const join = $<HTMLDialogElement>('joinDialog')
+  const joinCode = $<HTMLInputElement>('joinCode')
+  $('join').hidden = !__SERVER__
+  $('join').onclick = () => {
+    joinCode.value = ''
+    setText($('joinError'), '')
+    join.showModal()
+  }
+  $('joinClose').onclick = () => join.close()
+  $('joinForm').onsubmit = (e) => {
+    e.preventDefault()
+    const found = CODE.exec(joinCode.value.trim())?.[1]
+    // The page reloads by itself when its code changes.
+    if (found) location.assign(new URL(`#${found.toUpperCase()}`, SITE))
+    else {
+      setText($('joinError'), t.stage.badCode)
+      joinCode.focus()
+    }
+  }
 
   const dialog = $<HTMLDialogElement>('tuneDialog')
   const nameOf = (id: string) =>
@@ -560,21 +565,13 @@ export function mountStage(app: HTMLElement): void {
 
   // ——— Curtain up ———
 
-  const panOf = (id: InstrumentId) => {
-    const s = sectionOf({ cx: 0, cy: 0, r: 1, podium: 0, from: Math.PI, to: Math.PI * 2, portrait: false }, id)
-    return Math.cos((s.a0 + s.a1) / 2) * 0.75
-  }
-  for (const inst of INSTRUMENTS) {
-    chairs.set(inst.id, performer.add(inst.id, panOf(inst.id)))
-    sampler.load(inst.id).catch(() => setTimeout(() => sampler.load(inst.id).catch(() => {}), 3000))
-  }
   if (__SERVER__) {
     const saved = store.get<string>('code')
     const first = saved && /^[B-Z]{4}$/.test(saved) ? saved : makeCode()
     open(first, overWebSocket(first))
   } else playAlone()
   heartbeat(() => {
-    if (started) performer.tick()
+    if (started) ensemble.tick()
     guest?.view?.tick()
   })
 
@@ -582,9 +579,7 @@ export function mountStage(app: HTMLElement): void {
   function speak(): void {
     for (const [ref, text] of Object.entries(t.stage.text)) setText($(ref), text)
     for (const [ref, label] of Object.entries(t.stage.labels)) $(ref).ariaLabel = label
-    $('masthead').innerHTML = t.masthead
-      .map(({ word, narrow }) => `<span class="${narrow ? 'narrow' : 'wide'}">${word}</span>`)
-      .join(' ')
+    $('masthead').innerHTML = masthead()
     $('colophon').innerHTML = colophon()
     for (const [id, b] of seats) setText(b, t.stage.playThe(t.instruments[id].the))
     for (const [id, { title }] of pieces) setText(title, t.pieces[id])
@@ -599,5 +594,5 @@ export function mountStage(app: HTMLElement): void {
   measure()
 
   // For the end-to-end tests and the film.
-  Object.assign(window, { orchestra: { performer, engine, session: () => session } })
+  Object.assign(window, { orchestra: { performer: ensemble.performer, engine, session: () => session } })
 }

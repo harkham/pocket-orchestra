@@ -26,7 +26,7 @@ export function backstage(session: Session, engine: AudioEngine, online: boolean
       return `<tr style="--ink:${instrument(m.instrument).color}">
         <th scope="row">${escapeHtml(m.name)}</th><td>${t.instruments[m.instrument].label}</td>
         <td>${here ? words.thisScreen : ms(m.rtt)}</td><td>${here ? '' : within(m.err)}</td>
-        <td>${m.trim ? ms(m.trim) : words.untuned}</td></tr>`
+        <td>${m.afar ? words.afar : m.trim ? ms(m.trim) : words.untuned}</td></tr>`
     })
     .join('')
   const pts = clock.points

@@ -36,6 +36,11 @@ export const en = {
       tuneClose: 'Close',
       share: 'Copy the link',
       inviteClose: 'Close',
+      join: 'I have a code',
+      joinTitle: 'Join an orchestra',
+      joinLabel: 'Room code, or the link you were sent',
+      joinGo: 'Join',
+      joinClose: 'Close',
     },
     labels: {
       conduct: 'Conduct',
@@ -53,21 +58,26 @@ export const en = {
     playThe: (the: string) => `Play ${the}`,
     tempo: (name: string, bpm: number) => `${name}, ${bpm} beats per minute`,
 
-    welcome: 'Nine musicians are playing on this screen. Your phone can take the place of any one of them.',
+    welcome: 'Nine musicians are playing on this screen. A phone, or a friend far away, can take the place of any one of them.',
     /** The same, on plain file hosting: without a server, no phone can join. */
     welcomeAlone: 'Nine musicians are playing on this screen. You can take the place of any one of them.',
     scanOrClick: 'Scan the code to take a seat. On\u00a0your\u00a0own? Click an instrument to play it.',
     pick: 'Pick an instrument to play it yourself.',
     guest: 'The other musicians play on. Give the seat back whenever you like.',
 
-    phones: (n: number) => (n === 1 ? '1 phone in the orchestra' : `${n} phones in the orchestra`),
-    noPhones: 'No phones yet',
+    guests: (n: number) => (n === 1 ? '1 guest in the orchestra' : `${n} guests in the orchestra`),
+    noGuests: 'No guests yet',
     solo: 'Solo room, no server',
     awaited: 'The code will appear as soon as the server answers.',
     lost: 'Connection lost. Reconnecting…',
     outdated: 'This page is out of date. Reload it.',
 
-    scan: (code: string) => `Scan this code with another phone, or send the link. Room ${code}.`,
+    scan: (code: string) => `In the room, scan this code. Far away or on a computer, open the link. Room ${code}.`,
+    badCode: 'A code is four letters long, without vowels.',
+    /** On the computer of a musician who has joined. */
+    visit: 'Click an instrument to change seats.',
+    withYou: (n: number) => (n === 1 ? 'You and 1 other guest' : `You and ${n} other guests`),
+    onlyYou: 'You are the first guest',
     copied: 'Link copied',
     /** What “Invite” says on plain file hosting. */
     elsewhere: {
@@ -112,6 +122,7 @@ export const en = {
     columns: ['Musician', 'Instrument', 'Round trip', 'Clock', 'Tuned'],
     thisScreen: 'this screen',
     untuned: 'no',
+    afar: 'far away',
     source: 'Read the code',
   },
 
@@ -123,7 +134,7 @@ export const en = {
     current: '(yours)',
     here: 'You are playing on this screen',
     nickname: (name: string) => `On stage, you are ${name}`,
-    keys: 'On a keyboard, use the middle row.',
+    keys: 'Or press the keys shown.',
 
     lost: 'Connection lost. Reconnecting…',
     asleep: 'Tap the screen to turn the sound back on.',
@@ -140,10 +151,12 @@ export const en = {
     seeking: 'Finding you a seat…',
     noAnswer: 'No answer from the room. Trying again…',
     youPlay: (name: string) => `${name}, you play`,
-    volume: 'Turn up the volume on your phone.',
-    enter: 'Go on stage',
+    where: 'Turn the volume up. In the room, your device only plays your instrument. Elsewhere, it plays the whole orchestra.',
+    here: 'I am in the room',
+    afar: 'I am somewhere else',
+    home: 'Open a stage of your own',
     refusals: {
-      empty: ['This room is empty', 'The concert is over, or the code is incomplete. Scan the one on the screen again.'],
+      empty: ['This room is empty', 'The concert is over, or the code is incomplete. Check the one on the first screen.'],
       full: ['The room is full', 'Every seat is taken. Wait for one to free up, then reload the page.'],
       taken: ['This seat is taken', 'Reload the page to get another one.'],
       version: ['Outdated page', 'Reload the page to catch up with the orchestra.'],

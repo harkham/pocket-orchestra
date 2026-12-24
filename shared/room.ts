@@ -4,6 +4,7 @@ import { pickName } from './names'
 import {
   type ClientMessage,
   MAX_PLAYERS,
+  MAX_WATCHERS,
   type Musician,
   PROTOCOL,
   parseClientMessage,
@@ -159,6 +160,8 @@ export class Room {
       instrument: m.want ?? this.cast(others),
       ready: m.ready === true,
       live: false,
+      afar: m.afar === true,
+      watch: m.watch === true && this.canWatch(others),
       trim: m.trim ?? 0,
       rtt: 0,
       err: 0,
@@ -174,6 +177,10 @@ export class Room {
         return this.update(peer, { ...me, ready: m.on, live: me.live && m.on })
       case 'swap':
         return this.update(peer, { ...me, instrument: m.instrument, live: false })
+      case 'place': {
+        const others = this.musicians().filter((o) => o.id !== me.id)
+        return this.update(peer, { ...me, afar: m.afar, watch: m.watch && this.canWatch(others) })
+      }
       case 'live':
         return this.update(peer, { ...me, live: m.on })
       case 'clock':
@@ -182,7 +189,7 @@ export class Room {
         if (this.now() - this.announcedAt > 1000) this.announceMusicians()
         return
       case 'strokes':
-        return this.toHosts({ t: 'strokes', id: me.id, s: m.s })
+        return this.toWatchers({ t: 'strokes', id: me.id, at: m.at, s: m.s })
     }
   }
 
@@ -205,7 +212,8 @@ export class Room {
         const order = [
           'host',
           ...this.musicians()
-            .filter((p) => p.ready)
+            // From the other end of the world, the microphone would not hear them.
+            .filter((p) => p.ready && !p.afar)
             .map((p) => p.id),
         ]
         return this.broadcast({ t: 'tune', at: now + TUNE_DELAY, every: TUNE_EVERY, order })
@@ -220,6 +228,10 @@ export class Room {
         }
         return this.announceMusicians()
     }
+  }
+
+  private canWatch(others: readonly Musician[]): boolean {
+    return others.filter((o) => o.watch).length < MAX_WATCHERS
   }
 
   /** The least represented instrument, in casting order. */
@@ -265,7 +277,7 @@ export class Room {
 
   private announceMusicians(): void {
     this.announcedAt = this.now()
-    this.toHosts({ t: 'musicians', musicians: this.musicians() })
+    this.toWatchers({ t: 'musicians', musicians: this.musicians() })
   }
 
   private announceHost(): void {
@@ -273,8 +285,10 @@ export class Room {
     for (const p of this.peers.values()) if (p.seat?.role === 'player') p.wire.send({ t: 'host', present })
   }
 
-  private toHosts(message: ServerMessage): void {
-    for (const p of this.peers.values()) if (p.seat?.role === 'host') p.wire.send(message)
+  /** To the stage, and to the musicians who follow what the others do. */
+  private toWatchers(message: ServerMessage): void {
+    for (const { seat, wire } of this.peers.values())
+      if (seat?.role === 'host' || (seat?.role === 'player' && seat.musician.watch)) wire.send(message)
   }
 
   private broadcast(message: ServerMessage): void {

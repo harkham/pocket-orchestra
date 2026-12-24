@@ -46,7 +46,7 @@ async function openPhone(
   const page = await context.newPage()
   await prepare?.(page)
   await page.goto(`${site}#${code}`)
-  await page.getByRole('button', { name: 'Go on stage' }).click()
+  await page.getByRole('button', { name: 'I am in the room' }).click()
   await page.getByRole('button', { name: 'Change instrument' }).click()
   await page.getByRole('button', { name: instrument }).click()
   await expect(page.getByRole('heading', { name: instrument })).toBeVisible()
@@ -81,7 +81,7 @@ test('a phone takes a musician’s seat, falls asleep, comes back, then gives it
   const code = await openStage(page)
   expect(code).toMatch(/^[B-Z]{4}$/)
   const phone = await openPhone(browser, code, 'Harp')
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
   const heldByPhones = () =>
     page.evaluate(() => {
       const { performer } = (
@@ -92,11 +92,11 @@ test('a phone takes a musician’s seat, falls asleep, comes back, then gives it
   await expect.poll(heldByPhones).toEqual(['harp'])
   await setHidden(phone, true)
   await expect.poll(heldByPhones).toEqual([])
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
   await setHidden(phone, false)
   await expect.poll(heldByPhones).toEqual(['harp'])
   await phone.close()
-  await expect(page.getByText('No phones yet')).toBeVisible()
+  await expect(page.getByText('No guests yet')).toBeVisible()
   await expect.poll(heldByPhones).toEqual([])
 })
 
@@ -158,9 +158,9 @@ test('a phone reconnects and finds its seat again', async ({ page, browser }) =>
   const nick = await phone.getByText('On stage, you are', { exact: false }).textContent()
   await phone.reload()
   await expect(phone.getByRole('heading', { name: 'the horn' })).toBeVisible()
-  await phone.getByRole('button', { name: 'Go on stage' }).click()
+  await phone.getByRole('button', { name: 'I am in the room' }).click()
   await expect(phone.getByText(nick ?? '')).toBeVisible()
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
 })
 
 test('a reloaded stage finds its room and the ongoing concert again', async ({ page, browser }) => {
@@ -171,7 +171,7 @@ test('a reloaded stage finds its room and the ongoing concert again', async ({ p
   await page.goto('/')
   await page.getByRole('button', { name: 'Resume the concert' }).click()
   await expect(page.locator('[data-ref=code]')).toHaveText(code)
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
   await expect(phone.getByText('The instrument is following the score.', { exact: false })).toBeVisible()
 })
 
@@ -251,12 +251,12 @@ test('with a slow server, the concert starts in the tab, then moves to the room'
   answer()
   const code = page.locator('[data-ref=code]')
   await expect(code).toHaveText(/^[B-Z]{4}$/)
-  await expect(page.getByText('No phones yet')).toBeVisible()
+  await expect(page.getByText('No guests yet')).toBeVisible()
   await expect(satie).toBeChecked()
   await expect(page.getByRole('button', { name: 'Pause' }).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Harp' })).toHaveCount(1)
   await openPhone(browser, (await code.textContent()) ?? '', 'Flute')
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
 })
 
 test('a slow server does not make a reloaded stage start its concert over', async ({ page }) => {
@@ -308,11 +308,11 @@ test('on a server of one’s own, phones join, play and leave', async ({ page, b
   await expect(page.locator('[data-ref=qr]')).toHaveAttribute('href', `${NODE}#${code}`)
   const harp = await openPhone(browser, code, 'Harp', undefined, NODE)
   const flute = await openPhone(browser, code, 'Flute', undefined, NODE)
-  await expect(page.getByText('2 phones in the orchestra')).toBeVisible()
+  await expect(page.getByText('2 guests in the orchestra')).toBeVisible()
   await page.getByRole('button', { name: 'Pause' }).first().click()
   await expect(harp.getByText('The instrument is following the score.', { exact: false })).toBeHidden()
   await flute.close()
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
 })
 
 test('alone, without a server: the orchestra plays and has a seat to offer', async ({ page }) => {
@@ -424,7 +424,7 @@ test('on a phone, upright or lying down, no drawing runs into the words', async 
   await expect(code).toHaveText(/^[B-Z]{4}$/)
   const phone = await (await browser.newContext(SMALL)).newPage()
   await phone.goto(`/#${await code.textContent()}`)
-  await phone.getByRole('button', { name: 'Entrer en scène' }).click()
+  await phone.getByRole('button', { name: 'Je suis dans la salle' }).click()
   // Of all the instruments, the lowest drum of the timpani comes closest to the words.
   await phone.getByRole('button', { name: 'Changer d’instrument' }).click()
   await phone.getByRole('button', { name: 'Timbales' }).click()
@@ -443,7 +443,7 @@ test('on a phone, an instrument taken on the stage fills the screen, upright or 
   await page.getByRole('button', { name: 'Play the violins' }).evaluate((b: HTMLButtonElement) => b.click())
   const player = page.locator('.player')
   await expect(player).toContainText('Slide back and forth like a bow.')
-  await expect(player).not.toContainText('On a keyboard')
+  await expect(player).not.toContainText('press the keys')
   for (const [width, height] of [
     [390, 844],
     [844, 390],

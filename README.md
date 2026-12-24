@@ -11,13 +11,15 @@ _Tutti_, “all together” in Italian, is what a score says when the whole orch
 <details>
 <summary>Or watch this film with its sound (26 seconds, GitHub starts it muted)</summary>
 
-https://github.com/user-attachments/assets/9e044a8a-d030-4003-8e20-f6baf288c441
+https://github.com/user-attachments/assets/791dbb97-2c94-4268-8a16-3b9b6c2e8068
 
 </details>
 
 Nine musicians play on a screen. Scan the QR code and you take the seat of one of them: the instrument leaves the screen and comes out of your phone, in time with all the others.
 
 **On your own?** The page works just as well. Click an instrument and you play it with the mouse, a finger or the keyboard, while the other eight carry on.
+
+**Far apart?** Send the link, or read the four-letter code out to your friend, who types it in under “I have a code”. At the door, they say they are somewhere else: their computer or phone then plays the whole orchestra, and each of you hears what the other plays.
 
 ## Run it at home
 
@@ -56,13 +58,20 @@ The network never carries sound, only times.
 
 When you play, the sound leaves your phone without waiting for the network. When your phone locks, the screen takes over its part, then gives it back when the phone wakes up.
 
+### When someone plays from afar
+
+In a room, the air mixes the instruments: each device plays its own, and only that. Someone far away hears none of it, so [their device](src/audio/ensemble.ts) plays all nine parts from the score.
+
+When a musician takes over, their gestures travel, not their sound: position, strength, time and which finger. The [other side](src/audio/echo.ts) turns each one into a note, in the chord being heard there at that instant. So a distant hand cannot play a wrong note either, only a slightly late one. A sweep of the harp keeps its rhythm whatever the network does.
+
 ### How well it works
 
-| Measurement                                  | Result                                                               |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| Gap between two phones playing the same note | median from 0.1 to 2.3 ms depending on the run, 5.7 ms at worst      |
-| A phone delayed by 180 ms on purpose         | 180.0 ms measured and corrected by the tuning                        |
-| Time to draw a frame with forty phones       | median from 1.3 to 1.5 ms, 7.1 ms at worst, out of 16.7 ms available |
+| Measurement                                          | Result                                                               |
+| ---------------------------------------------------- | -------------------------------------------------------------------- |
+| Gap between two phones playing the same note         | median from 0.1 to 2.3 ms depending on the run, 5.7 ms at worst      |
+| A phone delayed by 180 ms on purpose                 | 180.0 ms measured and corrected by the tuning                        |
+| Time to draw a frame with forty phones               | median from 1.3 to 1.5 ms, 7.1 ms at worst, out of 16.7 ms available |
+| Note played from afar, on a network that takes 55 ms | heard 58 to 64 ms later                                              |
 
 These figures come from a single computer (Apple M1), where Chrome pages play the part of the phones and a loopback replaces the microphone. `npm run test:e2e` repeats the first two. The worst gap comes from a run on a computer swamped by other programs, where the median rose to 5.6 ms. A real room adds the Wi-Fi, the loudspeakers and the speed of sound: standing three meters apart already costs 9 ms.
 

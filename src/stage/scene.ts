@@ -90,7 +90,7 @@ export class Scene {
     if (!guest) return
     const inst = INSTRUMENTS.find((i) => i.id === guest.musician.instrument) as Instrument
     const t = this.source.now()
-    for (const [pos, vel, ms] of strokes) guest.hits.push({ pos: snap(inst, pos), vel, t, ms })
+    for (const [pos, vel, ms] of strokes) if (vel > 0) guest.hits.push({ pos: snap(inst, pos), vel, t, ms })
   }
 
   instrumentAt(x: number, y: number): InstrumentId | null {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { INSTRUMENTS } from '../shared/instruments'
 import { NAMES } from '../shared/names'
-import { type Musician, PROTOCOL, parseClientMessage, type ServerMessage } from '../shared/protocol'
+import { MAX_WATCHERS, type Musician, PROTOCOL, parseClientMessage, type ServerMessage } from '../shared/protocol'
 import { Room, type Snapshot, type Wire } from '../shared/room'
 
 class Phone implements Wire {
@@ -126,15 +126,59 @@ describe('room', () => {
     expect(a.me.trim).toBe(12)
   })
 
-  it('passes gestures on to the podium only, and cuts off a device that talks too much', () => {
+  it('passes gestures on to the podium and to those who watch, and cuts off a device that talks too much', () => {
     const h = host()
     const a = player('a')
     const b = player('b')
-    a.say({ t: 'strokes', s: [[0.5, 0.8, 200]] })
-    expect(h.last('strokes')).toEqual({ t: 'strokes', id: 'a', s: [[0.5, 0.8, 200]] })
+    const c = player('c', { watch: true })
+    const strokes = { t: 'strokes', at: now, s: [[0.5, 0.8, 200, 0, 0]] }
+    a.say(strokes)
+    expect(h.last('strokes')).toEqual({ ...strokes, id: 'a' })
+    expect(c.last('strokes')).toEqual({ ...strokes, id: 'a' })
     expect(b.last('strokes')).toBeUndefined()
-    for (let i = 0; i < 500; i++) a.say({ t: 'strokes', s: [[0.5, 0.8, 200]] })
+    for (let i = 0; i < 500; i++) a.say(strokes)
     expect(h.inbox.filter((m) => m.t === 'strokes').length).toBeLessThan(61)
+  })
+})
+
+describe('from afar', () => {
+  it('keeps a distant musician informed of who plays, and nobody else', () => {
+    host()
+    const far = player('far', { ready: true }).say({ t: 'place', afar: true, watch: true })
+    const near = player('near')
+    near.say({ t: 'live', on: true })
+    expect(far.last('musicians').musicians).toMatchObject([
+      { id: 'far', afar: true },
+      { id: 'near', afar: false, live: true },
+    ])
+    expect(near.last('musicians')).toBeUndefined()
+  })
+
+  it('remembers where a musician plays from when they reconnect', () => {
+    host()
+    player('far')
+    expect(player('far', { afar: true, watch: true }).me).toMatchObject({ afar: true, watch: true })
+  })
+
+  it('does not tune those whom the microphone cannot hear', () => {
+    const h = host()
+    player('far', { ready: true, afar: true })
+    player('near', { ready: true })
+    h.say({ t: 'tune' })
+    expect(h.last('tune').order).toEqual(['host', 'near'])
+  })
+
+  it('limits how many devices are sent every gesture, but not how many play from afar', () => {
+    host()
+    const crowd = Array.from({ length: MAX_WATCHERS + 1 }, (_, i) => player(`p${i}`, { afar: true, watch: true }))
+    const last = crowd.at(-1) as Phone
+    expect(last.me).toMatchObject({ afar: true, watch: false })
+    // Asking again takes nobody's turn, and a seat that frees up can be had.
+    crowd[0]?.say({ t: 'place', afar: true, watch: true })
+    expect(crowd[0]?.me.watch).toBe(true)
+    room.disconnect(crowd[0] as Phone)
+    last.say({ t: 'place', afar: true, watch: true })
+    expect(last.me.watch).toBe(true)
   })
 })
 
@@ -198,7 +242,9 @@ describe('protocol', () => {
     ['an unknown type', '{"t":"rm -rf"}'],
     ['an absurd tempo', '{"t":"tempo","bpm":9000}'],
     ['dynamics that are not a number', '{"t":"dynamics","v":null}'],
-    ['a gesture out of bounds', '{"t":"strokes","s":[[2,0,0]]}'],
+    ['a gesture out of bounds', '{"t":"strokes","at":1,"s":[[2,0,0,0,0]]}'],
+    ['a gesture without a date', '{"t":"strokes","s":[[0.5,0.5,0,0,0]]}'],
+    ['a place that is neither here nor there', '{"t":"place","afar":"maybe","watch":true}'],
     ['a made-up instrument', '{"t":"swap","instrument":"kazoo"}'],
     ['a giant message', JSON.stringify({ t: 'ping', c: 1, pad: 'x'.repeat(5000) })],
   ])('rejects %s', (_, raw) => {

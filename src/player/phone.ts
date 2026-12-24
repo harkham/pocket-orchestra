@@ -1,14 +1,17 @@
 import { instrument } from '../../shared/instruments'
 import type { Refusal } from '../../shared/protocol'
 import { AudioEngine } from '../audio/engine'
+import { Ensemble } from '../audio/ensemble'
 import { heartbeat } from '../audio/performer'
 import { Sampler } from '../audio/sampler'
 import { languageSwitch, onLanguage, t } from '../i18n'
 import { overWebSocket, Session } from '../net/session'
+import { SITE } from '../site'
 import { FIELD } from '../ui/color'
 import { build, randomId, setText, setThemeColor, store } from '../ui/dom'
 import { createPlayer } from './player'
 import { Surface } from './surface'
+import { mountVisit, seesStage } from './visit'
 
 /** The page the QR code opens. */
 export function mountPhone(app: HTMLElement, code: string): void {
@@ -19,15 +22,21 @@ export function mountPhone(app: HTMLElement, code: string): void {
       <p class="door-lead" data-ref="lead"></p>
       <h1 data-ref="title"></h1>
       <p class="door-text" data-ref="text"></p>
-      <button type="button" class="door-go" data-ref="go" hidden></button>
+      <div class="door-ways" data-ref="ways" hidden>
+        <button type="button" class="door-go" data-ref="here"></button>
+        <button type="button" class="door-go is-afar" data-ref="afar"></button>
+      </div>
+      <a class="door-home" data-ref="home" hidden></a>
     </main>`)
   app.replaceChildren(root)
 
   const seat = store.get<{ id: string }>(`seat-${code}`) ?? { id: randomId() }
   store.set(`seat-${code}`, seat)
   const session = new Session(overWebSocket(code), { role: 'player', ...seat })
-  const engine = new AudioEngine('small')
-  const sampler = new Sampler(engine)
+  let engine = new AudioEngine('small')
+  let sampler = new Sampler(engine)
+  /** With the stage in sight on a computer, the music goes on when another window covers this one. */
+  let onStage = false
   let entered = false
   let refusal: Refusal | null = null
   /** Puts the instrument away and comes back to the door. */
@@ -46,16 +55,20 @@ export function mountPhone(app: HTMLElement, code: string): void {
     } else if (me) {
       lead = t.door.youPlay(me.name)
       title = t.instruments[me.instrument].the
-      text = t.door.volume
+      text = t.door.where
     }
     setText($('lead'), lead)
     setText($('title'), title)
     // The title fills the width, sized on its longest word.
     $('title').style.setProperty('--longest', String(Math.max(...title.split(' ').map((w) => w.length))))
     setText($('text'), text)
-    setText($('go'), t.door.enter)
-    $('go').hidden = !me || refusal !== null
+    setText($('here'), t.door.here)
+    setText($('afar'), t.door.afar)
+    setText($('home'), t.door.home)
+    $('ways').hidden = !me || refusal !== null
+    $('home').hidden = refusal === null
   }
+  $<HTMLAnchorElement>('home').href = SITE.href
   languageSwitch($('language'))
   onLanguage(speak)
   speak()
@@ -106,42 +119,75 @@ export function mountPhone(app: HTMLElement, code: string): void {
    * and the stage screen plays its part until it comes back.
    */
   const report = () => {
-    const on = entered && engine.running && !document.hidden
+    const on = entered && engine.running && (onStage || !document.hidden)
     if ((session.identity.ready ?? false) === on) return
     session.identity.ready = on
     session.send({ t: 'ready', on })
   }
   engine.onChange(report)
   document.addEventListener('visibilitychange', () => {
-    if (!entered) return
+    if (!entered || onStage) return
     if (document.hidden) engine.rest()
     // Back from a call or a locked screen, the sound sometimes waits for a gesture.
     else void engine.unlock().catch(() => {})
     report()
   })
 
-  $('go').onclick = async () => {
+  const enter = async (afar: boolean) => {
     if (entered) return
     entered = true
+    if (afar) {
+      // A whole orchestra is mixed as on the stage, not as a lone instrument on a small speaker.
+      void engine.ctx.close()
+      engine = new AudioEngine('large')
+      engine.onChange(report)
+      sampler = new Sampler(engine)
+    }
     await engine.unlock()
     if (!entered) return
+    onStage = seesStage()
+    const watch = afar || onStage
+    Object.assign(session.identity, { afar, watch })
+    session.send({ t: 'place', afar, watch })
     report()
+    const ensemble = afar
+      ? new Ensemble(
+          engine,
+          sampler,
+          () => session,
+          (m) => m.id === seat.id,
+        )
+      : null
+    const off = ensemble && [
+      session.on('musicians', () => ensemble.arrange()),
+      session.on('status', () => ensemble.arrange()),
+      session.on('strokes', (m) => ensemble.receive(m.id, m.at, m.s)),
+    ]
+    ensemble?.arrange()
     const player = createPlayer({ session, engine, sampler })
     preview?.dispose()
-    app.replaceChildren(player.root)
-    const stop = heartbeat(() => player.tick())
+    app.replaceChildren(onStage ? mountVisit(session, code, player.root) : player.root)
+    const stop = heartbeat(() => {
+      ensemble?.tick()
+      player.tick()
+    })
     leave = () => {
       stop()
+      for (const f of off ?? []) f()
       player.dispose()
       engine.rest()
       app.replaceChildren(root)
     }
+    // For the end-to-end tests.
+    Object.assign(window, { orchestra: { performer: ensemble?.performer, engine, session: () => session } })
     session.on('tune', ({ at, every, order }) => {
       const i = order.indexOf(seat.id)
       if (i >= 0) engine.chirpAt(at + i * every - session.now() + performance.now())
     })
     keepAwake()
   }
+  $('here').onclick = () => void enter(false)
+  $('afar').onclick = () => void enter(true)
 }
 
 function keepAwake(): void {

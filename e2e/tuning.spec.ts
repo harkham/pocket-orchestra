@@ -32,8 +32,8 @@ test('tuning by microphone corrects a phone that lags behind', async ({ page, br
 
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
   await phone.goto(`/#${code}`)
-  await phone.getByRole('button', { name: 'Go on stage' }).click()
-  await expect(page.getByText('1 phone in the orchestra')).toBeVisible()
+  await phone.getByRole('button', { name: 'I am in the room' }).click()
+  await expect(page.getByText('1 guest in the orchestra')).toBeVisible()
 
   await page.evaluate(() => {
     const { engine, session } = (window as unknown as { orchestra: Orchestra }).orchestra
