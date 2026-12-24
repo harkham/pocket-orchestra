@@ -60,7 +60,7 @@ Quand vous jouez vous-même, le son part de votre téléphone sans attendre le r
 
 | Mesure                                               | Résultat                                                          |
 | ---------------------------------------------------- | ----------------------------------------------------------------- |
-| Écart entre deux téléphones qui jouent la même note  | médiane de 0,1 à 1,1 ms selon les essais, 5,7 ms au pire          |
+| Écart entre deux téléphones qui jouent la même note  | médiane de 0,1 à 2,3 ms selon les essais, 5,7 ms au pire          |
 | Téléphone retardé exprès de 180 ms                   | 180,0 ms mesurés et corrigés par l’accordage                      |
 | Temps de dessin d’une image avec quarante téléphones | 1,3 à 1,5 ms en médiane, 7,1 ms au pire, pour 16,7 ms disponibles |
 
