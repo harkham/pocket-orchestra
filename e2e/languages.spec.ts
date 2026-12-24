@@ -8,7 +8,7 @@ function fixed(words: unknown): string[] {
   return typeof words === 'object' && words !== null ? Object.values(words).flatMap(fixed) : []
 }
 /** Written alike in both languages. */
-const ALIKE = ['Tempo', 'Instrument', 'Glockenspiel', 'Marimba']
+const ALIKE = ['Tutti', 'Tempo', 'Instrument', 'Glockenspiel', 'Marimba']
 const ENGLISH = new Set(fixed({ ...en, itself: '' }).filter((text) => !ALIKE.includes(text)))
 
 /** Whatever English is left on a page, for the eye or for screen readers. */
@@ -47,7 +47,7 @@ test('the stage changes language in the middle of a concert, without missing a b
 
   await page.getByRole('button', { name: 'Français' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
-  await expect(page).toHaveTitle('Orchestre de poche')
+  await expect(page).toHaveTitle('Tutti')
   await expect(page.getByRole('heading', { name: 'Harpe', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Coulisses' })).toBeVisible()
   await expect(page.getByRole('slider', { name: 'Nuance' })).toBeVisible()
@@ -65,7 +65,7 @@ test('the French page speaks French to anyone, and its QR code leads to the page
   page.on('response', (r) => r.status() >= 400 && missing.push(r.url()))
   for (const site of [PAGES, 'http://localhost:4173/']) {
     await page.goto(`${site}fr/`)
-    await expect(page.getByRole('heading', { name: 'Orchestre de poche' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Tutti orchestre de poche' })).toBeVisible()
     await page.getByRole('button', { name: 'Lancer l’orchestre' }).click()
     await expect(page.getByRole('button', { name: 'Mettre en pause' }).first()).toBeVisible()
     expect(await englishOn(page)).toEqual([])

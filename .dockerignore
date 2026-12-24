@@ -1,0 +1,9 @@
+.git
+.cache-samples
+.cloudflare
+.wrangler
+dist
+docs
+node_modules
+playwright-report
+test-results

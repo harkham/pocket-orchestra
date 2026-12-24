@@ -15,8 +15,8 @@ describe('the two languages', () => {
   it('leave nothing untranslated', () => {
     const french = new Map(texts(fr))
     const same = texts(en).filter(([path, text]) => french.get(path) === text)
-    // Words that are written alike in both languages.
-    expect(same.map(([, text]) => text)).toEqual(['Tempo', 'Instrument', 'Glockenspiel', 'Marimba'])
+    // The name, and words that are written alike in both languages.
+    expect(same.map(([, text]) => text)).toEqual(['Tutti', 'Tutti', 'Tempo', 'Instrument', 'Glockenspiel', 'Marimba'])
   })
 
   it('leave nothing blank, and use the same arguments', () => {

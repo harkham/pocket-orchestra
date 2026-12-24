@@ -3,7 +3,7 @@ import * as entrypoint from './worker/index.ts' with { type: 'cf-worker' }
 
 export default defineConfig({
   worker: {
-    name: 'pocket-orchestra',
+    name: 'tutti',
     compatibilityDate: '2026-12-01',
     entrypoint,
     assets: { runWorkerFirst: ['/ws/*'] },

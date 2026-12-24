@@ -73,14 +73,11 @@ function share(): void {
   }
   disc(hall.cx, hall.cy, hall.podium, PALE)
   ctx.letterSpacing = '-2.5px'
-  // A wide word on the second line would run into the arcs: the name then holds on a single line.
-  const single = t.masthead.at(-1)?.narrow === false
-  let [x, y] = [56, 141]
+  let y = 160
   for (const { word, narrow } of t.masthead) {
-    font(800, 124, narrow ? 'extra-condensed' : 'expanded')
-    write(word, x, y, PALE)
-    if (single) x += ctx.measureText(word).width + 34
-    else y += 112
+    font(800, narrow ? 70 : 150, narrow ? 'extra-condensed' : 'expanded')
+    write(word, 56, y, PALE)
+    y += 78
   }
 }
 

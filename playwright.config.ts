@@ -7,7 +7,9 @@ const args = [
 ]
 
 /** The same site without a room server and in a subfolder, as on GitHub Pages. */
-export const PAGES = 'http://localhost:4174/pocket-orchestra/'
+export const PAGES = 'http://localhost:4174/tutti/'
+/** The same site with its rooms on a plain Node server, as on a server of one's own. */
+export const NODE = 'http://localhost:4175/'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -30,8 +32,15 @@ export default defineConfig({
     { command: 'npm run build && npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: false },
     {
       command:
-        'npm run build:pages -- --outDir .cloudflare/pages && npm run preview -- --mode pages --outDir .cloudflare/pages --base /pocket-orchestra/ --port 4174 --strictPort',
+        'npm run build:pages -- --outDir .cloudflare/pages && npm run preview -- --mode pages --outDir .cloudflare/pages --base /tutti/ --port 4174 --strictPort',
       port: 4174,
+      reuseExistingServer: false,
+    },
+    {
+      command:
+        'npx vite build --mode node --outDir .cloudflare/node/site && npx vite build --mode node --ssr server/index.ts --outDir .cloudflare/node/server && node .cloudflare/node/server/index.js',
+      env: { PORT: '4175' },
+      port: 4175,
       reuseExistingServer: false,
     },
   ],
