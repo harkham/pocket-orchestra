@@ -60,7 +60,7 @@ When you play, the sound leaves your phone without waiting for the network. When
 
 | Measurement                                  | Result                                                               |
 | -------------------------------------------- | -------------------------------------------------------------------- |
-| Gap between two phones playing the same note | median from 0.1 to 1.1 ms depending on the run, 5.7 ms at worst      |
+| Gap between two phones playing the same note | median from 0.1 to 2.3 ms depending on the run, 5.7 ms at worst      |
 | A phone delayed by 180 ms on purpose         | 180.0 ms measured and corrected by the tuning                        |
 | Time to draw a frame with forty phones       | median from 1.3 to 1.5 ms, 7.1 ms at worst, out of 16.7 ms available |
 
