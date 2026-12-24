@@ -11,7 +11,7 @@ _Tutti_, « tous ensemble » en italien : c’est ce qu’indique une partiti
 <details>
 <summary>Ou regardez ce film avec le son (26 secondes, GitHub le lance en muet)</summary>
 
-https://github.com/user-attachments/assets/cc097b71-fa10-441c-b1b2-05baf69f59e7
+https://github.com/user-attachments/assets/005983f1-62a5-40c2-b71a-feb8653783a6
 
 </details>
 
