@@ -99,7 +99,7 @@ docker build -f deploy/Dockerfile -t tutti .
 docker run -p 8080:8080 tutti
 ```
 
-Sans Docker, `npm run build:node && npm start` fait la même chose. Placez devant un proxy HTTPS qui laisse passer les WebSockets et conserve l’en-tête `Host` : les navigateurs n’autorisent le micro, donc l’accordage, qu’en HTTPS. Pour un cluster Kubernetes avec Traefik et cert-manager, [deploy.sh](deploy/deploy.sh) et [k8s.yaml](deploy/k8s.yaml) sont les fichiers qui font tourner tutti.fabienjegu.fr. Les salles vivent en mémoire : lancez une seule copie, et comptez quelques secondes d’interruption des concerts à chaque redémarrage.
+Sans Docker, `npm run build:node && npm start` fait la même chose. Placez devant un proxy HTTPS qui laisse passer les WebSockets et conserve l’en-tête `Host` : les navigateurs n’autorisent le micro, donc l’accordage, qu’en HTTPS. Pour un cluster Kubernetes avec Traefik et cert-manager, [deploy.sh](deploy/deploy.sh) et [k8s.yaml](deploy/k8s.yaml) sont les fichiers qui font tourner tutti.fabienjegu.fr. Lancez une seule copie, car les salles vivent dans sa mémoire. Donnez à `ROOMS_FILE` le chemin d’un fichier où les noter, et les concerts reprennent où ils en étaient après un redémarrage.
 
 **Sur Cloudflare**, dont l’[offre gratuite](https://developers.cloudflare.com/durable-objects/platform/pricing/) comprend les Durable Objects :
 

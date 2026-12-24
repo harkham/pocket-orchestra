@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, sep } from 'node:path'
 import type { Duplex } from 'node:stream'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { type WebSocket, WebSocketServer } from 'ws'
-import { Room, type Wire } from '../shared/room'
+import { Room, type Snapshot, type Wire } from '../shared/room'
 
 export interface Options {
   /** An empty room keeps its code for ten minutes: long enough for a reload or a tunnel. */
@@ -14,6 +14,8 @@ export interface Options {
   maxDevices?: number
   /** A device that has not answered a ping by the next one is gone. */
   pingMs?: number
+  /** Where to write the rooms down, for the concerts to go on after a restart. Without it, they live in memory only. */
+  roomsFile?: string
 }
 
 const TYPES: Record<string, string> = {
@@ -91,6 +93,17 @@ function answer(pages: Map<string, Page>, request: IncomingMessage, response: Se
   response.end(request.method === 'HEAD' ? undefined : body)
 }
 
+/** The rooms as the last server left them. A damaged file must not keep the next one from starting. */
+function readRooms(file?: string): [string, Snapshot][] {
+  if (!file || !existsSync(file)) return []
+  try {
+    return Object.entries(JSON.parse(readFileSync(file, 'utf8')))
+  } catch (error) {
+    console.error(`${file} cannot be read, the rooms start over:`, error)
+    return []
+  }
+}
+
 /** A clock that never jumps, even when the computer sets its own right in the middle of a concert. */
 const now = () => performance.timeOrigin + performance.now()
 
@@ -98,9 +111,9 @@ function isSameSite({ headers }: IncomingMessage): boolean {
   return !headers.origin || URL.parse(headers.origin)?.host === headers.host
 }
 
-/** The site and its rooms in a single process, for a server of one's own. The rooms live in memory. */
+/** The site and its rooms in a single process, for a server of one's own. */
 export function createSite(folder: string, options: Options = {}): Server {
-  const { keepMs = 10 * 60 * 1000, maxDevices = 2000, pingMs = 25_000 } = options
+  const { keepMs = 10 * 60 * 1000, maxDevices = 2000, pingMs = 25_000, roomsFile } = options
   const pages = readSite(folder)
   const rooms = new Map<string, Room>()
   const closing = new Map<string, NodeJS.Timeout>()
@@ -108,11 +121,56 @@ export function createSite(folder: string, options: Options = {}): Server {
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 })
   const http = createServer((request, response) => answer(pages, request, response))
 
+  /** The rooms that have had a stage: the only ones worth keeping while they are empty. */
+  const opened = new Map(readRooms(roomsFile))
+  let writing: NodeJS.Timeout | undefined
+
+  function write(): void {
+    clearTimeout(writing)
+    writing = undefined
+    if (!roomsFile) return
+    try {
+      // Written aside, then renamed: a power cut never leaves half a file.
+      writeFileSync(`${roomsFile}.new`, JSON.stringify(Object.fromEntries(opened)))
+      renameSync(`${roomsFile}.new`, roomsFile)
+    } catch (error) {
+      console.error(`${roomsFile} cannot be written:`, error)
+    }
+  }
+  /** A slider being dragged changes the room many times per second: one write is enough for all. */
+  const writeSoon = () => {
+    writing ??= setTimeout(write, 500).unref()
+  }
+
+  function furnish(code: string): Room {
+    const save = (snapshot: Snapshot) => {
+      opened.set(code, snapshot)
+      writeSoon()
+    }
+    const room = new Room(now, Math.random, save, opened.get(code))
+    rooms.set(code, room)
+    return room
+  }
+
+  function forget(code: string): void {
+    clearTimeout(closing.get(code))
+    closing.delete(code)
+    rooms.delete(code)
+    if (opened.delete(code)) writeSoon()
+  }
+  const forgetLater = (code: string) => {
+    clearTimeout(closing.get(code))
+    closing.set(code, setTimeout(forget, keepMs, code).unref())
+  }
+  for (const code of opened.keys()) {
+    furnish(code)
+    forgetLater(code)
+  }
+
   function enter(ws: WebSocket, code: string): void {
     clearTimeout(closing.get(code))
     closing.delete(code)
-    const room = rooms.get(code) ?? new Room(now)
-    rooms.set(code, room)
+    const room = rooms.get(code) ?? furnish(code)
     const wire: Wire = {
       send: (message) => {
         if (ws.readyState !== ws.OPEN) return
@@ -134,12 +192,8 @@ export function createSite(folder: string, options: Options = {}): Server {
     ws.on('close', () => {
       room.disconnect(wire)
       if (room.size > 0) return
-      clearTimeout(closing.get(code))
-      const end = () => {
-        rooms.delete(code)
-        closing.delete(code)
-      }
-      closing.set(code, setTimeout(end, keepMs).unref())
+      if (opened.has(code)) forgetLater(code)
+      else forget(code)
     })
   }
 
@@ -162,6 +216,7 @@ export function createSite(folder: string, options: Options = {}): Server {
 
   http.on('close', () => {
     clearInterval(pulse)
+    if (writing) write()
     for (const timer of closing.values()) clearTimeout(timer)
   })
   const close = http.close.bind(http)

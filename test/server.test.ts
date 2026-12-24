@@ -3,7 +3,7 @@ import { request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeAll, expect, it } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { createSite, type Options } from '../server/server'
 import { PROTOCOL, type ServerMessage } from '../shared/protocol'
@@ -122,6 +122,30 @@ it('keeps the code of an empty room for a while, then gives it back', async () =
   expect(await thief.hello('host', { key: 'other' })).toEqual({ t: 'refused', why: 'taken' })
   await new Promise((r) => setTimeout(r, 600))
   expect(await new Device().hello('host', { key: 'other' })).toMatchObject({ t: 'welcome' })
+})
+
+it('goes on with the concert after a restart, whoever comes back first', async () => {
+  const roomsFile = join(folder, 'rooms.json')
+  await open({ roomsFile })
+  const stage = new Device()
+  await stage.hello('host', { key: 'k' })
+  stage.ws.send(JSON.stringify({ t: 'tempo', bpm: 63 }))
+  await stage.next('state')
+  await new Promise<void>((done) => void site.close(() => done()))
+
+  await open({ roomsFile })
+  expect(await new Device().hello('player')).toMatchObject({ t: 'welcome', hosted: false, state: { bpm: 63 } })
+  expect(await new Device().hello('host', { key: 'other' })).toEqual({ t: 'refused', why: 'taken' })
+  expect(await new Device().hello('host', { key: 'k' })).toMatchObject({ t: 'welcome', state: { bpm: 63 } })
+})
+
+it('starts all the same when the rooms cannot be read', async () => {
+  const roomsFile = join(folder, 'damaged.json')
+  writeFileSync(roomsFile, '{"BRVS":')
+  const complaint = vi.spyOn(console, 'error').mockReturnValue()
+  await open({ roomsFile })
+  expect(complaint).toHaveBeenCalledOnce()
+  expect(await new Device().hello('host', { key: 'k' })).toMatchObject({ t: 'welcome' })
 })
 
 it('lets go of a device that no longer answers', async () => {

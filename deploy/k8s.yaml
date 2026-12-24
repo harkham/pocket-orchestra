@@ -5,13 +5,25 @@ kind: Namespace
 metadata:
   name: tutti
 ---
+# A small file with the rooms in use: the concerts go on after a restart.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tutti-rooms
+  namespace: tutti
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 16Mi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: tutti
   namespace: tutti
 spec:
-  # The rooms live in memory. Two copies would split an orchestra in two, so there is one, and the old one leaves first.
+  # Two copies would split an orchestra in two: there is only one, and the old one leaves before the new one comes.
   replicas: 1
   strategy:
     type: Recreate
@@ -28,6 +40,7 @@ spec:
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
+        fsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -35,6 +48,12 @@ spec:
           image: localhost:5000/tutti:IMAGE_TAG
           ports:
             - containerPort: 8080
+          env:
+            - name: ROOMS_FILE
+              value: /data/rooms.json
+          volumeMounts:
+            - name: rooms
+              mountPath: /data
           readinessProbe:
             httpGet:
               path: /healthz
@@ -56,6 +75,10 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
+      volumes:
+        - name: rooms
+          persistentVolumeClaim:
+            claimName: tutti-rooms
 ---
 apiVersion: v1
 kind: Service
